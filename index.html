@@ -243,6 +243,30 @@ tr:hover { background: #f8f9fa; }
 .legend-item.emp-draggable{cursor:grab;padding:4px 8px;border-radius:6px;border:1px solid transparent;}
 .legend-item.emp-draggable:hover{border-color:#002745;background:#f0f4f8;}
 .cal-day.drop-target{outline:2px dashed #002745;outline-offset:-2px;background:#e8f4ff;}
+.checkbox-search-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 6px;
+    background: white;
+    color: #1a1a1a;
+    box-sizing: border-box;
+}
+.checkbox-search-input:focus {
+    outline: none;
+    border-color: #002745;
+    box-shadow: 0 0 0 2px rgba(0,39,69,0.1);
+}
+.checkbox-search-input::placeholder {
+    color: #adb5bd;
+}
+#taskResponsibles, #tripEmpList {
+    max-height: 200px;
+    overflow-y: auto;
+    width: 100%;
+}
 </style>
 </head>
 <body>
@@ -608,13 +632,13 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
         </div>
         <div class="modal-body">
             <div class="form-grid">
-                <div class="form-group">
-                    <label>Tipo</label>
-                    <select id="taskType">
-                        <option value="demand">Demanda</option>
-                        <option value="improvement">Melhoria</option>
-                    </select>
-                </div>
+<div class="form-group" id="taskTypeGroup">
+    <label>Tipo</label>
+    <select id="taskType">
+        <option value="demand">Demanda</option>
+        <option value="improvement">Melhoria</option>
+    </select>
+</div>
                 <div class="form-group">
                     <label>Prioridade (0=Urgente, 6=Baixa)</label>
                     <select id="taskPriority">
@@ -631,7 +655,6 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
                 <div class="form-group task-project-field"><label>Cliente</label><input type="text" id="taskClient"></div>
                 <div class="form-group task-project-field"><label>Máquina</label><input type="text" id="taskMachine"></div>
                 <div class="form-group task-project-field"><label>Local</label><input type="text" id="taskLocation"></div>
-                <div class="form-group full task-project-field"><label>Projeto</label><input type="text" id="taskProject"></div>
                 <div class="form-group full"><label>Descrição / Escopo</label><textarea id="taskDescription" style="min-height:80px"></textarea></div>
                 <div class="form-group"><label>Solicitado em</label><input type="date" id="taskRequestedDate"></div>
                 <div class="form-group" id="taskStartDateGroup"><label>Iniciado em</label><input type="date" id="taskStartDate"></div>
@@ -894,7 +917,6 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
                         <th>Cliente</th>
                         <th>Máquina</th>
                         <th>Local</th>
-                        <th>Projeto</th>
                         <th>Descrição</th>
                         <th>Iniciado em</th>
                         <th>Prazo</th>
@@ -1004,11 +1026,10 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
     </table>
 </div>
     </div>
-</div>
+
 <div class="tab-content" id="tab-reports">
-<div class="report-header">
-<h2>Relatórios Gerenciais</h2>
-<p>Viagens, instrumentos e alocação de recursos</p>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h2 class="section-title" style="margin:0">Relatórios Gerenciais</h2>
 </div>
 <div class="filters">
 <select id="reportType" onchange="renderReport()">
@@ -1037,6 +1058,7 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <select id="reportClient" onchange="renderReport()"><option value="">Todos clientes</option></select>
 </div>
 <div id="reportContent"></div>
+</div>
 </div>
 </div>
 </div>
@@ -1736,7 +1758,48 @@ document.getElementById('dayModalTitle').textContent = 'Avisos Pendentes';
 document.getElementById('dayModalBody').innerHTML = html;
 document.getElementById('dayModal').classList.add('active');
 }
-
+// ============================================================
+// BUSCA EM LISTAS DE CHECKBOX (Colaboradores, etc.)
+// ============================================================
+function attachCheckboxSearch(searchInputId, containerId) {
+    const input = document.getElementById(searchInputId);
+    const container = document.getElementById(containerId);
+    if (!input || !container) return;
+    
+    // Remove listener anterior se existir
+    input.oninput = null;
+    
+    input.oninput = function() {
+        const filter = this.value.toLowerCase().trim();
+        const labels = container.querySelectorAll('label');
+        let visibleCount = 0;
+        
+        labels.forEach(label => {
+            const text = label.textContent.toLowerCase();
+            if (text.includes(filter)) {
+                label.style.display = '';
+                visibleCount++;
+            } else {
+                label.style.display = 'none';
+            }
+        });
+        
+        // Mostra mensagem se nada encontrado
+        let noResult = container.querySelector('.search-no-result');
+        if (visibleCount === 0 && filter) {
+            if (!noResult) {
+                noResult = document.createElement('div');
+                noResult.className = 'search-no-result';
+                noResult.style.cssText = 'text-align:center;padding:8px;color:#6c757d;font-size:11px;';
+                container.appendChild(noResult);
+            }
+            noResult.textContent = 'Nenhum colaborador encontrado';
+            noResult.style.display = '';
+        } else if (noResult) {
+            noResult.style.display = 'none';
+        }
+    };
+}
 function notify(msg,type='success'){const n=document.createElement('div');n.className='notification '+type;n.textContent=msg;document.body.appendChild(n);setTimeout(()=>n.remove(),3000);}
 document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.add('active');updateTabWarnings();if(t.dataset.tab==='calendar')renderCalendar();if(t.dataset.tab==='projects')renderProjects();if(t.dataset.tab==='trips')renderTrips();if(t.dataset.tab==='employees')renderEmployees();if(t.dataset.tab==='instruments'){renderInstruments();renderCheckouts();}if(t.dataset.tab==='reports')renderReport();
 if(currentUser) loadFromServer();
@@ -2963,7 +3026,7 @@ projSel.innerHTML=availableProjects.map(p=>`<option value="${p.id}">${p.op} - ${
 
 const empDiv=document.getElementById('tripEmployees');
 const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-empDiv.innerHTML=sortedEmployees.map(e=>`<label style="display:flex;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px"><input type="checkbox" value="${e.id}" class="trip-emp-check" onchange="checkTripConflicts()"><span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>${e.name}${e.isOtherSector?' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>':''}</label>`).join('')||'<span style="color:#6c757d;font-size:12px">Cadastre colaboradores</span>';
+empDiv.innerHTML=`<input type="text" id="tripEmpSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTripEmployees()"><div id="tripEmpList">${sortedEmployees.map(e=>`<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px"><input type="checkbox" value="${e.id}" class="trip-emp-check" onchange="checkTripConflicts()"><span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>${e.name}${e.isOtherSector?' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>':''}</label>`).join('')}</div>`||'<span style="color:#6c757d;font-size:12px">Cadastre colaboradores</span>';
 
 if(id){const t=data.trips.find(x=>x.id===id);projSel.value=t.projectId;document.getElementById('tripStart').value=t.start;document.getElementById('tripEnd').value=t.end;document.getElementById('tripNotes').value=t.notes;document.getElementById('tripStatus').value=t.status;document.getElementById('tripPayment').value=t.paymentAtrelado||'Não';(t.employeeIds||[]).forEach(eid=>{const cb=empDiv.querySelector(`input[value="${eid}"]`);if(cb)cb.checked=true;});updateTripStages();setTimeout(()=>{if(t.stages)Object.keys(t.stages).forEach(key=>{const s=document.getElementById('tripStage_'+key);if(s)s.value=t.stages[key];});checkTripConflicts();},100);}else{['tripStart','tripEnd','tripNotes'].forEach(id=>document.getElementById(id).value='');document.getElementById('tripStatus').value='Em aberto';document.getElementById('tripPayment').value='Sim';document.querySelectorAll('.trip-emp-check').forEach(c=>c.checked=false);updateTripStages();}
 const dateUndefinedChk = document.getElementById('tripDateUndefined');
@@ -2979,6 +3042,19 @@ if (id) {
 
 toggleTripDateUndefined();
 document.getElementById('tripModal').classList.add('active');}
+function filterTripEmployees() {
+    const input = document.getElementById('tripEmpSearch');
+    const container = document.getElementById('tripEmpList');
+    if (!input || !container) return;
+    const filter = input.value.toLowerCase().trim();
+    container.querySelectorAll('label').forEach(label => {
+        if (label.textContent.toLowerCase().includes(filter)) {
+            label.style.display = 'flex';
+        } else {
+            label.style.display = 'none';
+        }
+    });
+}
 // --- ATUALIZA ETAPAS DO PROJETO COM BASE NAS VIAGENS ---
 function updateProjectStagesFromTrips(projectId) {
     const proj = data.projects.find(p => p.id === projectId);
@@ -4803,8 +4879,8 @@ function renderTaskTable(type, tableId, statusFilterId, priorityFilterId, search
     if (priorityFilter) tasks = tasks.filter(t => String(t.priority) === priorityFilter);
     if (searchFilter) {
         tasks = tasks.filter(t => {
-            const haystack = [t.op, t.client, t.machine, t.location, t.project, t.description]
-                .filter(Boolean).join(' ').toLowerCase();
+const haystack = [t.op, t.client, t.machine, t.location, t.description]
+    .filter(Boolean).join(' ').toLowerCase();
             return haystack.includes(searchFilter);
         });
     }
@@ -4814,7 +4890,7 @@ function renderTaskTable(type, tableId, statusFilterId, priorityFilterId, search
         return (a.position || 0) - (b.position || 0);
     });
     
-    const colSpan = type === 'improvement' ? 8 : 13;
+    const colSpan = type === 'improvement' ? 8 : 12;
     
     if (tasks.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state"><div class="empty-state-icon">📋</div>Nenhuma pendência encontrada</td></tr>`;
@@ -4868,27 +4944,32 @@ function renderTaskTable(type, tableId, statusFilterId, priorityFilterId, search
             }
         }
         
-        const responsibles = (t.responsibles || []).map(id => {
-            const emp = data.employees.find(e => e.id === id);
-            if (!emp) return null;
-            return `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>`;
-        }).filter(Boolean).join('') || '-';
+// Responsáveis
+const responsibles = (t.responsibles || []).map(id => {
+    const emp = data.employees.find(e => e.id === id);
+    if (!emp) return null;
+    return `<span style="display:inline-block;width:100%;padding:4px 8px;background:${emp.color};color:white;border-radius:6px;font-size:11px;margin-bottom:3px;text-align:center;box-sizing:border-box;">${emp.name.split(' ')[0]}</span>`;
+}).filter(Boolean).join('') || '-';
         
         const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
         
         if (type === 'improvement') {
-            return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
-                <td>${priorityBadge}</td>
-                <td title="${t.description || ''}">${desc}</td>
-                <td>${startedInfo}</td>
-                <td>${deadlineInfo}</td>
-                <td>${statusBadge}</td>
-                <td>${lastUpdateInfo}</td>
-                <td>${responsibles}</td>
-                <td>
-                    <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
-                </td>
-            </tr>`;
+ return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
+    <td>${priorityBadge}</td>
+    <td><strong>${t.op || '-'}</strong></td>
+    <td>${t.client || '-'}</td>
+    <td>${t.machine || '-'}</td>
+    <td>${t.location || '-'}</td>
+    <td title="${t.description || ''}">${desc}</td>
+    <td>${startedInfo}</td>
+    <td>${deadlineInfo}</td>
+    <td>${statusBadge}</td>
+    <td>${lastUpdateInfo}</td>
+    <td>${responsibles}</td>
+    <td>
+        <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
+    </td>
+</tr>`;
         } else {
             return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
                 <td>${priorityBadge}</td>
@@ -4985,28 +5066,29 @@ function openTaskModal(type, taskId) {
     const completedDateGroup = document.getElementById('taskCompletedDateGroup');
     const projectFields = document.querySelectorAll('.task-project-field');
     
-    const respDiv = document.getElementById('taskResponsibles');
-    const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    respDiv.innerHTML = sortedEmployees.map(e => 
-        `<label style="display:flex;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px">
-            <input type="checkbox" value="${e.id}" class="task-resp-check">
-            <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>
-            ${e.name}${e.isOtherSector ? ' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>' : ''}
-        </label>`
-    ).join('');
+const respDiv = document.getElementById('taskResponsibles');
+const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+respDiv.innerHTML = `<input type="text" id="taskRespSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTaskResponsibles()"><div id="taskRespList">${sortedEmployees.map(e => 
+    `<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px">
+        <input type="checkbox" value="${e.id}" class="task-resp-check">
+        <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>
+        ${e.name}${e.isOtherSector ? ' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>' : ''}
+    </label>`
+).join('')}</div>`;
     
-    if (taskId) {
-        const task = data.tasks.find(t => t.id === taskId);
-        if (!task) return;
-        
-        titleEl.textContent = `Editar: ${task.type === 'improvement' ? 'Melhoria' : 'Demanda'} - ${task.op || task.description?.substring(0, 30) || '-'}`;
-        document.getElementById('taskType').value = task.type;
+if (taskId) {
+    // MODO EDIÇÃO
+    const task = data.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
+    titleEl.textContent = `Editar: ${task.type === 'improvement' ? 'Melhoria' : 'Demanda'} - ${task.op || task.description?.substring(0, 30) || '-'}`;
+    document.getElementById('taskType').value = task.type;
+    document.getElementById('taskTypeGroup').style.display = 'none'; // Oculta o campo no modo edição também
         document.getElementById('taskPriority').value = task.priority;
         document.getElementById('taskOp').value = task.op || '';
         document.getElementById('taskClient').value = task.client || '';
         document.getElementById('taskMachine').value = task.machine || '';
         document.getElementById('taskLocation').value = task.location || '';
-        document.getElementById('taskProject').value = task.project || '';
         document.getElementById('taskDescription').value = task.description || '';
         document.getElementById('taskRequestedDate').value = task.requestedDate || '';
         document.getElementById('taskStartDate').value = task.startDate || '';
@@ -5033,17 +5115,19 @@ function openTaskModal(type, taskId) {
         historySection.style.display = 'block';
         renderTaskHistory(task);
         deleteBtn.style.display = hasPerm('edit_projects') ? '' : 'none';
-    } else {
-        titleEl.textContent = type === 'improvement' ? 'Nova Melhoria' : 'Nova Demanda';
-        document.getElementById('taskType').value = type || 'demand';
-        ['taskOp','taskClient','taskMachine','taskLocation','taskProject','taskDescription','taskRequestedDate','taskStartDate','taskDeadline','taskCompletedDate'].forEach(id => {
-            document.getElementById(id).value = '';
-        });
-        document.getElementById('taskPriority').value = '3';
-        document.getElementById('taskStatus').value = 'Não iniciado';
-        document.getElementById('taskFrequency').value = 7;
-        document.getElementById('taskNewUpdate').value = '';
-        document.querySelectorAll('.task-resp-check').forEach(c => c.checked = false);
+} else {
+    // MODO CRIAÇÃO
+    titleEl.textContent = type === 'improvement' ? 'Nova Melhoria' : 'Nova Demanda';
+    document.getElementById('taskType').value = type || 'demand';
+    document.getElementById('taskTypeGroup').style.display = 'none'; // Oculta o campo no modo criação
+    ['taskOp','taskClient','taskMachine','taskLocation','taskDescription','taskRequestedDate','taskStartDate','taskDeadline','taskCompletedDate'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    document.getElementById('taskPriority').value = '3';
+    document.getElementById('taskStatus').value = 'Não iniciado';
+    document.getElementById('taskFrequency').value = 7;
+    document.getElementById('taskNewUpdate').value = '';
+    document.querySelectorAll('.task-resp-check').forEach(c => c.checked = false);
         
         if (type === 'improvement') {
             projectFields.forEach(f => f.style.display = 'none');
@@ -5077,7 +5161,19 @@ function openTaskModal(type, taskId) {
     
     document.getElementById('taskModal').classList.add('active');
 }
-
+function filterTaskResponsibles() {
+    const input = document.getElementById('taskRespSearch');
+    const container = document.getElementById('taskRespList');
+    if (!input || !container) return;
+    const filter = input.value.toLowerCase().trim();
+    container.querySelectorAll('label').forEach(label => {
+        if (label.textContent.toLowerCase().includes(filter)) {
+            label.style.display = 'flex';
+        } else {
+            label.style.display = 'none';
+        }
+    });
+}
 function renderTaskHistory(task) {
     const list = document.getElementById('taskHistoryList');
     const history = task.history || [];
@@ -5145,7 +5241,6 @@ async function saveTask() {
         client: document.getElementById('taskClient').value,
         machine: document.getElementById('taskMachine').value,
         location: document.getElementById('taskLocation').value,
-        project: document.getElementById('taskProject').value,
         description: document.getElementById('taskDescription').value,
         requestedDate: document.getElementById('taskRequestedDate').value,
         startDate: document.getElementById('taskStartDate').value,
