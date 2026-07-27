@@ -4642,6 +4642,39 @@ win.document.write(html);
 win.document.close();
 closeModal('contractModal');
 }
+// ============================================================
+// FECHAR MODAIS COM ESC (NA ORDEM DO Z-INDEX)
+// ============================================================
+document.addEventListener('keydown', function(e) {
+    // Verifica se a tecla pressionada é ESC
+    if (e.key === 'Escape' || e.keyCode === 27) {
+        // Coleta todos os modais abertos (com classe .active)
+        const openModals = Array.from(document.querySelectorAll('.modal-overlay.active'));
+        
+        if (openModals.length === 0) return;
+        
+        // Ordena pelo z-index (do maior para o menor)
+        // Se o z-index for igual, usa a ordem do DOM (o último aberto fica no topo)
+        openModals.sort((a, b) => {
+            const zA = parseInt(window.getComputedStyle(a).zIndex) || 0;
+            const zB = parseInt(window.getComputedStyle(b).zIndex) || 0;
+            if (zA !== zB) return zB - zA; // Maior z-index primeiro
+            // Se z-index igual, o que veio depois no DOM é o topo
+            return Array.from(document.querySelectorAll('.modal-overlay')).indexOf(b) - 
+                   Array.from(document.querySelectorAll('.modal-overlay')).indexOf(a);
+        });
+        
+        // Fecha apenas o modal do topo (o primeiro da lista ordenada)
+        const topModal = openModals[0];
+        if (topModal) {
+            topModal.classList.remove('active');
+            
+            // Previne comportamento padrão (ex: sair de inputs)
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }
+});
 async function init(){
     loadRememberedLogin();
     let s = localStorage.getItem('pisek_session');
