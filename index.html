@@ -442,12 +442,18 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <div class="form-grid">
 <div class="form-group"><label>Empresa Contratada</label><select id="contractEmployee" onchange="autoFillContractEmployee()"><option value="">Selecione...</option></select></div>
 <div class="form-group" id="contractEmployeeOtherGroup" style="display:none;"><label>Nome do Contratado (Outro)</label><input type="text" id="contractEmployeeOther" placeholder="Digite o nome completo"></div>
-<div class="form-group"><label>CPF do Responsável</label><input type="text" id="contractEmployeeCpf" readonly></div>
 <div class="form-group"><label>OP (Projeto)</label><select id="contractProject" onchange="autoFillContractProject()"><option value="">Selecione...</option></select></div>
 <div class="form-group"><label>Nome da Empresa Contratada</label><input type="text" id="contractCompanyName"></div>
 <div class="form-group"><label>CNPJ Contratada</label><input type="text" id="contractCompanyCnpj"></div>
 <div class="form-group full"><label>Endereço Contratada</label><input type="text" id="contractCompanyAddress"></div>
-<div class="form-group"><label>Pedido de Compra</label><input type="text" id="contractPoNumber"></div>
+<div class="form-group">
+    <label>Pedido de Compra</label>
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+        <input type="checkbox" id="contractPoNA" onchange="toggleContractPoNA()" style="width:auto; cursor:pointer;">
+        <label for="contractPoNA" style="margin:0; font-weight:400; font-size:12px; color:#495057; cursor:pointer;">Sem pedido de compra</label>
+    </div>
+    <input type="text" id="contractPoNumber" placeholder="Ex: 12345">
+</div>
 <div class="form-group" style="display:none;"><label>Cliente Final</label><input type="text" id="contractFinalClient"></div>
 <div class="form-group full"><label>Local do Serviço</label><input type="text" id="contractServiceLocation"></div>
 <div class="form-group full"><label>Descrição do Serviço</label><textarea id="contractServiceDesc" placeholder="Descreva os serviços a serem realizados" style="min-height:80px"></textarea></div>
@@ -475,7 +481,7 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <div class="form-group"><label>Nome</label><input type="text" id="empName"></div>
 <div class="form-group"><label>Cargo</label><input type="text" id="empRole"></div>
 <div class="form-group"><label>Setor</label><input type="text" id="empSector" placeholder="Ex: Montagem, Elétrica, Mecânica..."></div>
-<div class="form-group"><label>Tipo de Contrato</label><select id="empContractType" onchange="toggleContractTypeUI()"><option value="CLT">CLT</option><option value="PJ">PJ</option></select></div>
+<div class="form-group"><label>Tipo de Contrato</label><select id="empContractType" onchange="toggleContractTypeUI()"><option value="CLT">CLT</option><option value="PJ">PJ</option><option value="PJ-Estrangeiro">PJ (Estrangeiro)</option></select></div>
 <div class="form-group full" id="empPjFields" style="display:none;">
 <div class="form-grid">
 <div class="form-group"><label>Nome da Empresa (PJ)</label><input type="text" id="empCompanyName"></div>
@@ -3122,7 +3128,17 @@ if(checked) selectedColor = '#6c757d';
 }
 function toggleContractTypeUI(){
 const type = document.getElementById('empContractType').value;
-document.getElementById('empPjFields').style.display = type === 'PJ' ? 'block' : 'none';
+document.getElementById('empPjFields').style.display = (type === 'PJ' || type === 'PJ-Estrangeiro') ? 'block' : 'none';
+
+// Ajuste para documento estrangeiro (permite letras e remove máscara de CNPJ)
+const cnpjInput = document.getElementById('empCompanyCnpj');
+if (type === 'PJ-Estrangeiro') {
+cnpjInput.placeholder = 'Documento / Registro Estrangeiro';
+cnpjInput.oninput = null; // Remove a máscara para permitir letras
+} else {
+cnpjInput.placeholder = '00.000.000/0000-00';
+cnpjInput.oninput = function() { maskCnpj(this); };
+}
 }
 function openEmployeeModal(id){if(!requirePermission('edit_employees','editar colaboradores'))return;editingId=id||null;document.getElementById('employeeModalTitle').textContent=id?'Editar Colaborador':'Novo Colaborador';tempAbsences=[];const cp=document.getElementById('colorPicker');if(id){const e=data.employees.find(x=>x.id===id);document.getElementById('empName').value=e.name;document.getElementById('empRole').value=e.role;document.getElementById('empSector').value=e.sector||'';document.getElementById('empContractType').value=e.contractType||'CLT';toggleContractTypeUI();if(e.contractType==='PJ'){document.getElementById('empCompanyName').value=e.companyName||'';document.getElementById('empCompanyCnpj').value=e.companyCnpj||'';document.getElementById('empCompanyAddress').value=e.companyAddress||'';}
 
@@ -3156,7 +3172,7 @@ historyHtml += '</div>';
 const photoPath = `H:\\SOFTWARES E PLANILHAS\\PISEC\\funcionarios\\${e.name}\\foto.png`;
 const photoHtml = `<img src="${getFilePath(photoPath)}" style="max-width:150px; max-height:150px; border-radius:8px; margin-bottom:12px; border:1px solid #e9ecef;"  onerror="this.src='file:///H:/SOFTWARES%20E%20PLANILHAS/PISEC/instrumentos/fotos/sem-imagem.png'"><br>`;
 let contractHtml = `<div class="form-group"><label>Tipo de Contrato</label><div>${e.contractType || 'CLT'}</div></div>`;
-if (e.contractType === 'PJ') {
+if (e.contractType === 'PJ' || e.contractType === 'PJ-Estrangeiro') {
 contractHtml += `
 <div class="form-group full"><label>Empresa (PJ)</label><div>${e.companyName || '-'}</div></div>
 <div class="form-group"><label>CNPJ (PJ)</label><div>${e.companyCnpj || '-'}</div></div>
@@ -3219,7 +3235,7 @@ function getFullPhone() {
     const number = document.getElementById('empPhone').value;
     return `${country} ${number}`;
 }
-function toggleEmailInform(){const chk=document.getElementById('empEmailInform');const inp=document.getElementById('empEmail');inp.disabled=!chk.checked;if(!chk.checked)inp.value='';}async function saveEmployee(){if(!requirePermission('edit_employees','salvar colaborador'))return;const contractType = document.getElementById('empContractType').value;const companyName = contractType === 'PJ' ? document.getElementById('empCompanyName').value : '';const companyCnpj = contractType === 'PJ' ? document.getElementById('empCompanyCnpj').value : '';const companyAddress = contractType === 'PJ' ? document.getElementById('empCompanyAddress').value : '';const isOtherSector=document.getElementById('empIsOtherSector').checked;const informPhone=document.getElementById('empPhoneInform').checked;const informEmail=document.getElementById('empEmailInform').checked;const email=informEmail?document.getElementById('empEmail').value.trim():'';const cpf=document.getElementById('empCpf').value;const phone=informPhone?getFullPhone():'';const name=document.getElementById('empName').value.trim();const sector=document.getElementById('empSector').value.trim();if(!isOtherSector){if(email&&!validateEmail(email)){notify('E-mail inválido','error');return;}if(cpf&&!validateCpf(cpf)){notify('CPF inválido','error');return;}if(phone&&!validatePhone(phone)){notify('Telefone inválido','error');return;}}const emp={id:editingId||Date.now().toString(),name:name,role:document.getElementById('empRole').value,phone:phone,cpf:cpf,email:email,color:selectedColor,absences:tempAbsences,isOtherSector,sector:sector||'',contractType:contractType,companyName:companyName,companyCnpj:companyCnpj,companyAddress:companyAddress};if(!emp.name){notify('Nome obrigatório','error');return;}if(data.employees.some(e=>e.name&&e.name.trim().toLowerCase()===name.toLowerCase()&&e.id!==editingId)){notify('Já existe um colaborador com esse nome','error');return;}if(!isOtherSector&&emp.email&&data.employees.some(e=>e.email&&e.email.trim().toLowerCase()===emp.email.trim().toLowerCase()&&e.id!==editingId)){notify('Já existe um colaborador com esse e-mail','error');return;}if(!isOtherSector&&emp.cpf&&data.employees.some(e=>e.cpf&&e.cpf===emp.cpf&&e.id!==editingId)){notify('Já existe um colaborador com esse CPF','error');return;}if(!isOtherSector&&emp.phone&&data.employees.some(e=>e.phone&&e.phone===emp.phone&&e.id!==editingId)){notify('Já existe um colaborador com esse telefone','error');return;}if(editingId){const idx=data.employees.findIndex(e=>e.id===editingId);emp.createdBy = data.employees[idx].createdBy;emp.createdAt = data.employees[idx].createdAt;emp.updatedBy = currentUser.username;emp.updatedAt = new Date().toISOString();data.employees[idx]=emp;}else{emp.createdBy = currentUser.username;emp.createdAt = new Date().toISOString();data.employees.push(emp);}await saveToServer();closeModal('employeeModal');renderAll();notify('Colaborador salvo');}
+function toggleEmailInform(){const chk=document.getElementById('empEmailInform');const inp=document.getElementById('empEmail');inp.disabled=!chk.checked;if(!chk.checked)inp.value='';}async function saveEmployee(){if(!requirePermission('edit_employees','salvar colaborador'))return;const contractType = document.getElementById('empContractType').value;const isPJ = (contractType === 'PJ' || contractType === 'PJ-Estrangeiro');const companyName = isPJ ? document.getElementById('empCompanyName').value : '';const companyCnpj = isPJ ? document.getElementById('empCompanyCnpj').value : '';const companyAddress = isPJ ? document.getElementById('empCompanyAddress').value : '';const isOtherSector=document.getElementById('empIsOtherSector').checked;const informPhone=document.getElementById('empPhoneInform').checked;const informEmail=document.getElementById('empEmailInform').checked;const email=informEmail?document.getElementById('empEmail').value.trim():'';const cpf=document.getElementById('empCpf').value;const phone=informPhone?getFullPhone():'';const name=document.getElementById('empName').value.trim();const sector=document.getElementById('empSector').value.trim();if(!isOtherSector){if(email&&!validateEmail(email)){notify('E-mail inválido','error');return;}if(cpf&&!validateCpf(cpf)){notify('CPF inválido','error');return;}if(phone&&!validatePhone(phone)){notify('Telefone inválido','error');return;}}const emp={id:editingId||Date.now().toString(),name:name,role:document.getElementById('empRole').value,phone:phone,cpf:cpf,email:email,color:selectedColor,absences:tempAbsences,isOtherSector,sector:sector||'',contractType:contractType,companyName:companyName,companyCnpj:companyCnpj,companyAddress:companyAddress};if(!emp.name){notify('Nome obrigatório','error');return;}if(data.employees.some(e=>e.name&&e.name.trim().toLowerCase()===name.toLowerCase()&&e.id!==editingId)){notify('Já existe um colaborador com esse nome','error');return;}if(!isOtherSector&&emp.email&&data.employees.some(e=>e.email&&e.email.trim().toLowerCase()===emp.email.trim().toLowerCase()&&e.id!==editingId)){notify('Já existe um colaborador com esse e-mail','error');return;}if(!isOtherSector&&emp.cpf&&data.employees.some(e=>e.cpf&&e.cpf===emp.cpf&&e.id!==editingId)){notify('Já existe um colaborador com esse CPF','error');return;}if(!isOtherSector&&emp.phone&&data.employees.some(e=>e.phone&&e.phone===emp.phone&&e.id!==editingId)){notify('Já existe um colaborador com esse telefone','error');return;}if(editingId){const idx=data.employees.findIndex(e=>e.id===editingId);emp.createdBy = data.employees[idx].createdBy;emp.createdAt = data.employees[idx].createdAt;emp.updatedBy = currentUser.username;emp.updatedAt = new Date().toISOString();data.employees[idx]=emp;}else{emp.createdBy = currentUser.username;emp.createdAt = new Date().toISOString();data.employees.push(emp);}await saveToServer();closeModal('employeeModal');renderAll();notify('Colaborador salvo');}
 function editEmployee(id){openEmployeeModal(id);}
 async function deleteEmployee(id){if(!requirePermission('edit_employees','excluir colaboradores'))return;if(!confirm('Excluir colaborador?'))return;data.employees=data.employees.filter(e=>e.id!==id);await saveToServer();renderAll();notify('Excluído');}
 function toggleDocExpiryIndef(){const chk=document.getElementById('docExpiryIndef');const inp=document.getElementById('docExpiry');inp.disabled=chk.checked;if(chk.checked)inp.value='';}
@@ -3927,8 +3943,8 @@ function openContractModal() {
 const empSel = document.getElementById('contractEmployee');
 // Lista apenas funcionários PJ, mostrando o nome da empresa
 const pjEmployees = data.employees
-    .filter(e => e.contractType === 'PJ' && e.companyName)
-    .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
+.filter(e => (e.contractType === 'PJ' || e.contractType === 'PJ-Estrangeiro') && e.companyName)
+.sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
 empSel.innerHTML = '<option value="">Selecione...</option>' + pjEmployees.map(e => `<option value="${e.id}">${e.companyName}</option>`).join('');
     
 const projSel = document.getElementById('contractProject');
@@ -3953,7 +3969,6 @@ sortedWitnesses.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
 w1Sel.innerHTML = witnessOptions;
 w2Sel.innerHTML = witnessOptions;
     
-    document.getElementById('contractEmployeeCpf').value = '';
     document.getElementById('contractW1Cpf').value = '';
     document.getElementById('contractW2Cpf').value = '';
     document.getElementById('contractServiceDesc').value = '';
@@ -3969,19 +3984,22 @@ if (empId === '__outro__') {
     // Mostrar campo para digitar manualmente
     otherGroup.style.display = 'block';
     otherInput.value = '';
-    document.getElementById('contractEmployeeCpf').value = '';
     document.getElementById('contractCompanyName').value = '';
     document.getElementById('contractCompanyCnpj').value = '';
     document.getElementById('contractCompanyAddress').value = '';
 } else if (empId) {
-    otherGroup.style.display = 'none';
-    const emp = data.employees.find(e => e.id === empId);
-    if (emp) {
-        document.getElementById('contractEmployeeCpf').value = emp.cpf || '';
-        document.getElementById('contractCompanyName').value = emp.companyName || '';
-        document.getElementById('contractCompanyCnpj').value = emp.companyCnpj || '';
-        document.getElementById('contractCompanyAddress').value = emp.companyAddress || '';
-    }
+otherGroup.style.display = 'none';
+const emp = data.employees.find(e => e.id === empId);
+if (emp) {
+document.getElementById('contractCompanyName').value = emp.companyName || '';
+document.getElementById('contractCompanyCnpj').value = emp.companyCnpj || '';
+document.getElementById('contractCompanyAddress').value = emp.companyAddress || '';
+
+// Atualiza o label do CNPJ no modal de contrato dinamicamente
+const cnpjGroup = document.getElementById('contractCompanyCnpj').parentElement;
+const labelEl = cnpjGroup.querySelector('label');
+if(labelEl) labelEl.textContent = (emp.contractType === 'PJ-Estrangeiro') ? 'Documento Estrangeiro' : 'CNPJ Contratada';
+}
 } else {
     otherGroup.style.display = 'none';
     document.getElementById('contractEmployeeCpf').value = '';
@@ -4008,6 +4026,22 @@ function autoFillContractProject() {
         document.getElementById('contractPoNumber').value = '';
         document.getElementById('contractFinalClient').value = '';
         document.getElementById('contractServiceLocation').value = '';
+    }
+}
+function toggleContractPoNA() {
+    const chk = document.getElementById('contractPoNA');
+    const inp = document.getElementById('contractPoNumber');
+    if (chk.checked) {
+        inp.disabled = true;
+        inp.value = '';
+        inp.style.background = '#e9ecef';
+        inp.style.color = '#6c757d';
+        inp.style.cursor = 'not-allowed';
+    } else {
+        inp.disabled = false;
+        inp.style.background = '';
+        inp.style.color = '';
+        inp.style.cursor = '';
     }
 }
 function autoFillWitnessCpf(witnessNum) {
@@ -4076,10 +4110,26 @@ const w2Cpf = document.getElementById('contractW2Cpf').value;
 if (!w1Name || !w1Cpf || !w2Name || !w2Cpf) { notify('Preencha os dados das testemunhas', 'error'); return; }
 const companyCnpj = document.getElementById('contractCompanyCnpj').value;
 const companyAddress = document.getElementById('contractCompanyAddress').value;
+// Define o tipo de documento para o texto do contrato
+const docTypeLabel = (emp && emp.contractType === 'PJ-Estrangeiro') ? 'documento estrangeiro' : 'CNPJ';
+const poNA = document.getElementById('contractPoNA').checked;
 const poNumber = document.getElementById('contractPoNumber').value;
 const finalClient = document.getElementById('contractFinalClient').value;
 const serviceLocation = document.getElementById('contractServiceLocation').value;
 const duration = document.getElementById('contractDuration').value;
+
+// --- VALIDAÇÃO DE CAMPOS OBRIGATÓRIOS ---
+if (!companyAddress) { notify('O Endereço da Contratada é obrigatório', 'error'); return; }
+if (!companyCnpj) { notify('O CNPJ/Documento da Contratada é obrigatório', 'error'); return; }
+if (!poNA && !poNumber) { notify('Informe o Pedido de Compra ou marque "Sem pedido de compra"', 'error'); return; }
+if (!serviceLocation) { notify('O Local do Serviço é obrigatório', 'error'); return; }
+if (!serviceDesc) { notify('A Descrição do Serviço é obrigatória', 'error'); return; }
+if (!duration) { notify('O Prazo (dias) é obrigatório', 'error'); return; }
+// ----------------------------------------
+
+// Define o texto do pedido de compra para o PDF
+const poText = poNA ? 'referente ao serviço prestado' : `referente ao pedido de compra nº ${poNumber}`;
+
 const today = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 const durationWords = duration == 180 ? 'cento e oitenta' : duration;
 const html = `
@@ -4103,8 +4153,8 @@ p { text-align: justify; margin-bottom: 15px; }
 </head>
 <body>
 <h2>CONTRATO DE PRESTAÇÃO DE SERVIÇOS</h2>
-<p>Pelo presente instrumento particular, tendo de um lado, na qualidade de CONTRATADO, a empresa ${companyName}, estabelecida na ${companyAddress}, inscrita no CNPJ sob o nº. ${companyCnpj}, neste ato representada por seu proprietário ao final firmado, nos termos de seu contrato social, e de outro lado, na qualidade de CONTRATANTE, a empresa BRUNNSCHWEILER LATINA LTDA, inscrita no CNPJ sob o nº. 01.214.149/0001-36, situada à AV. Yusaburo Sasazaki, 1040, Distrito Industrial Santo Barion, na cidade de Marília- SP, neste ato representada pelo seu sócio-diretor, ao final firmado, nos termos de seu contrato social, tem entre si justo e contratado ao presente contrato específico de prestação de serviços que reger-se-á pelas seguintes cláusulas e condições:</p>
-<p>1- A CONTRATADA, empresa legalmente constituída, tem por objeto a prestação de serviços de ${serviceDesc} referente ao pedido de compra nº ${poNumber} entre a CONTRATANTE e a empresa ${finalClient}, localizada em ${serviceLocation}, que fica fazendo parte integrante deste contrato para todos os fins e efeitos;</p>
+<p>Pelo presente instrumento particular, tendo de um lado, na qualidade de CONTRATADO, a empresa ${companyName}, estabelecida na ${companyAddress}, inscrita no ${docTypeLabel} Nº ${companyCnpj}, neste ato representada por seu proprietário ao final firmado, nos termos de seu contrato social, e de outro lado, na qualidade de CONTRATANTE, a empresa BRUNNSCHWEILER LATINA LTDA, inscrita no CNPJ sob o nº. 01.214.149/0001-36, situada à AV. Yusaburo Sasazaki, 1040, Distrito Industrial Santo Barion, na cidade de Marília- SP, neste ato representada pelo seu sócio-diretor, ao final firmado, nos termos de seu contrato social, tem entre si justo e contratado ao presente contrato específico de prestação de serviços que reger-se-á pelas seguintes cláusulas e condições:</p>
+<p>1- A CONTRATADA, empresa legalmente constituída, tem por objeto a prestação de serviços de ${serviceDesc} ${poText} entre a CONTRATANTE e a empresa ${finalClient}, localizada em ${serviceLocation}, que fica fazendo parte integrante deste contrato para todos os fins e efeitos;</p>
 <p>2- A CONTRATANTE não guarda qualquer subordinação jurídica ou dependência hierárquica, nem tampouco qualquer dependência econômica, técnica ou social da CONTRATADA;</p>
 <p>3- O pagamento do valor do contrato devido à CONTRATADA será efetuado após o término da prestação dos serviços, através de crédito em conta. Todas as despesas, taxas e impostos que incidam sobre o pagamento serão responsabilidade exclusiva da CONTRATADA;</p>
 <p>4- O presente contrato é firmado pelo prazo de ${duration} (${durationWords}) dias, contado de sua assinatura;</p>
