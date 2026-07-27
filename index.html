@@ -407,6 +407,10 @@ tr:hover { background: #f8f9fa; }
     <label style="margin-bottom:8px; font-weight:700; color:#002745;">Status dos Serviços Realizados</label>
     <div id="tripCompleteStagesList" style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;"></div>
 </div>
+<div class="form-group full">
+    <label>Observações da Conclusão</label>
+    <textarea id="tripCompleteNotes" placeholder="Digite observações sobre a conclusão da viagem..." style="min-height: 60px;"></textarea>
+</div>
 </div>
 </div>
 <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('tripCompleteModal')">Cancelar</button><button class="btn btn-primary" onclick="confirmTripComplete()">Confirmar</button></div>
@@ -784,6 +788,7 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <option value="stAud">Auditoria</option>
 <option value="stGarantia">Garantia</option>
 <option value="stSupervisao">Supervisão</option>
+<option value="stComercial">Comercial</option>
 </select>
 <select id="reportPeriod" onchange="renderReport()"><option value="all">Todo período</option><option value="month">Este mês</option><option value="quarter">Trimestre</option><option value="year">Ano</option><option value="custom">Personalizado</option></select>
 <input type="date" id="reportFrom" onchange="renderReport()" style="display:none">
@@ -796,14 +801,18 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 </div>
 </div>
 <script>
+function toBoldUnicode(str) {
+    const boldMap = {'A':'𝗔','B':'𝗕','C':'𝗖','D':'𝗗','E':'𝗘','F':'𝗙','G':'𝗚','H':'𝗛','I':'𝗜','J':'𝗝','K':'𝗞','L':'𝗟','M':'𝗠','N':'𝗡','O':'𝗢','P':'𝗣','Q':'𝗤','R':'𝗥','S':'𝗦','T':'𝗧','U':'𝗨','V':'𝗩','W':'𝗪','X':'𝗫','Y':'𝗬','Z':'𝗭','a':'𝗮','b':'𝗯','c':'𝗰','d':'𝗱','e':'𝗲','f':'𝗳','g':'𝗴','h':'𝗵','i':'𝗶','j':'𝗷','k':'𝗸','l':'𝗹','m':'𝗺','n':'𝗻','o':'𝗼','p':'𝗽','q':'𝗾','r':'𝗿','s':'𝘀','t':'𝘁','u':'𝘂','v':'𝘃','w':'𝘄','x':'𝘅','y':'𝘆','z':'𝘇'};
+    return str.split('').map(char => boldMap[char] || char).join('');
+}
 let reportCharts = [];
 const EMPLOYEE_COLORS = ['#002745','#28a745','#6f42c1','#17a2b8','#20c997','#e83e8c','#6610f2','#0d6efd','#0dcaf0','#198754','#8b5cf6','#0ea5e9'];
 const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MONTHS_SHORT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const STAGE_OPTIONS = [{value:'NA',label:'N/A'},{value:'NECESSARIO',label:'Necessário'},{value:'FEITO',label:'Realizado'},{value:'NAO_FEITO',label:'Não realizado'},{value:'FUTURO',label:'Futuro'},{value:'PARCIAL',label:'Parcial'}];
-const STAGE_KEYS = ['stVib','stBal','stCom','stStart','stPerf','stTrain','stAud','stGarantia','stSupervisao'];
-const STAGE_LABELS = {stVib:'Vibração',stBal:'Balanceamento',stCom:'Comissionamento',stStart:'Start',stPerf:'Performance',stTrain:'Treinamento',stAud:'Auditoria',stGarantia:'Garantia',stSupervisao:'Supervisão'};
+const STAGE_KEYS = ['stVib','stBal','stCom','stStart','stPerf','stTrain','stAud','stGarantia','stSupervisao','stComercial'];
+const STAGE_LABELS = {stVib:'Vibração',stBal:'Balanceamento',stCom:'Comissionamento',stStart:'Start',stPerf:'Performance',stTrain:'Treinamento',stAud:'Auditoria',stGarantia:'Garantia',stSupervisao:'Supervisão',stComercial:'Comercial'};
 const CURRENCIES = [
 {code:'USD', name:'Dólar Americano (US$)', rate:5.0},{code:'EUR', name:'Euro (€)', rate:5.4},{code:'JPY', name:'Iene Japonês (¥)', rate:0.033},{code:'GBP', name:'Libra Esterlina (£)', rate:6.3},{code:'AUD', name:'Dólar Australiano (A$)', rate:3.3},{code:'CAD', name:'Dólar Canadense (C$)', rate:3.7},{code:'CHF', name:'Franco Suíço (CHF)', rate:5.6},{code:'CNY', name:'Yuan Chinês (¥)', rate:0.69},{code:'SEK', name:'Coroa Sueca (kr)', rate:0.48},{code:'NZD', name:'Dólar Neozelandês (NZ$)', rate:3.0},{code:'MXN', name:'Peso Mexicano (MX$)', rate:0.29},{code:'SGD', name:'Dólar de Singapura (S$)', rate:3.7},{code:'HKD', name:'Dólar de Hong Kong (HK$)', rate:0.64},{code:'NOK', name:'Coroa Norueguesa (kr)', rate:0.47},{code:'KRW', name:'Won Sul-Coreano (₩)', rate:0.0037},{code:'TRY', name:'Lira Turca (₺)', rate:0.15},{code:'INR', name:'Rupia Indiana (₹)', rate:0.060},{code:'RUB', name:'Rublo Russo (₽)', rate:0.055},{code:'BRL', name:'Real Brasileiro (R$)', rate:1.0},{code:'ZAR', name:'Rand Sul-Africano (R)', rate:0.28},{code:'ARS', name:'Peso Argentino (AR$)', rate:0.0053},{code:'BOB', name:'Boliviano (Bs)', rate:0.72},{code:'CLP', name:'Peso Chileno (CLP$)', rate:0.0053},{code:'COP', name:'Peso Colombiano (COP$)', rate:0.0013},{code:'CRC', name:'Colón Costarriquenho (₡)', rate:0.0098},{code:'CUP', name:'Peso Cubano (₱)', rate:0.042},{code:'DOP', name:'Peso Dominicano (RD$)', rate:0.084},{code:'GTQ', name:'Quetzal Guatemalteco (Q)', rate:0.65},{code:'HNL', name:'Lempira Hondurenha (L)', rate:0.20},{code:'JMD', name:'Dólar Jamaicano (J$)', rate:0.032},{code:'NIO', name:'Córdoba Nicaraguense (C$)', rate:0.14},{code:'PAB', name:'Balboa Panamenho (B/.)', rate:5.0},{code:'PEN', name:'Sol Peruano (S/)', rate:1.35},{code:'PYG', name:'Guarani Paraguaio (₲)', rate:0.00068},{code:'UYU', name:'Peso Uruguaio ($U)', rate:0.13},{code:'VES', name:'Bolívar Venezuelano (Bs)', rate:0.14},{code:'SVC', name:'Colom Salvadorenho (₡)', rate:0.57},{code:'BBD', name:'Dólar Barbadiano (Bds$)', rate:2.5},{code:'BMD', name:'Dólar Bermudense (BD$)', rate:5.0},{code:'BZD', name:'Dólar Belizenho (BZ$)', rate:2.5},{code:'GYD', name:'Dólar Guianense (G$)', rate:0.024},{code:'HTG', name:'Gourde Haitiano (G)', rate:0.038},{code:'XCD', name:'Dólar do Caribe Oriental (EC$)', rate:1.85}
 ];
@@ -1810,6 +1819,7 @@ async function onUp(){
 
         // 3. Salva normalmente se não houver conflito (ou se o usuário clicou em OK para forçar)
         trip.updatedBy=currentUser.username;trip.updatedAt=new Date().toISOString();
+updateProjectStagesFromTrips(trip.projectId);
         mergeAdjacentTrips(trip);
         await saveToServer();
         renderAll();
@@ -2583,6 +2593,43 @@ if (id) {
 
 toggleTripDateUndefined();
 document.getElementById('tripModal').classList.add('active');}
+// --- ATUALIZA ETAPAS DO PROJETO COM BASE NAS VIAGENS ---
+function updateProjectStagesFromTrips(projectId) {
+    const proj = data.projects.find(p => p.id === projectId);
+    if (!proj) return;
+
+    // Pega todas as viagens NÃO canceladas deste projeto
+    const projTrips = data.trips.filter(t => t.projectId === projectId && t.status !== 'Cancelada');
+    if (projTrips.length === 0) return;
+
+    STAGE_KEYS.forEach(k => {
+        // Só atualiza etapas que o projeto considera aplicáveis
+        if (!proj[k] || proj[k] === 'NA') return;
+
+        // Coleta os status dessa etapa em todas as viagens
+        const stageValues = projTrips
+            .map(t => (t.stages && t.stages[k]) ? t.stages[k] : 'NA')
+            .filter(v => v !== 'NA'); // Ignora viagens que não tinham essa etapa
+
+        if (stageValues.length === 0) return; // Nenhuma viagem registrou essa etapa
+
+        // Lógica de agregação:
+        if (stageValues.some(v => v === 'FEITO')) {
+            // Se pelo menos uma viagem concluiu → FEITO
+            proj[k] = 'FEITO';
+        } else if (stageValues.some(v => v === 'PARCIAL')) {
+            // Se alguma é parcial mas nenhuma concluiu → PARCIAL
+            proj[k] = 'PARCIAL';
+        } else if (stageValues.every(v => v === 'NAO_FEITO')) {
+            // Se TODAS marcaram como não feito → NAO_FEITO
+            proj[k] = 'NAO_FEITO';
+        }
+        // Caso contrário (ex: ainda 'NECESSARIO' em todas), mantém o valor atual do projeto
+    });
+
+    proj.updatedBy = currentUser.username;
+    proj.updatedAt = new Date().toISOString();
+}
 async function saveTrip(){
 if(!requirePermission('edit_trips','salvar viagens'))return;
 if(!conflictIgnored) {
@@ -2631,6 +2678,7 @@ if(!dateUndefined && (!trip.start || !trip.end)){notify('Início e fim obrigató
 
 
 if(editingId){const idx=data.trips.findIndex(t=>t.id===editingId);trip.createdBy = data.trips[idx].createdBy;trip.createdAt = data.trips[idx].createdAt;trip.updatedBy = currentUser.username;trip.updatedAt = new Date().toISOString();data.trips[idx]=trip;}else{trip.createdBy = currentUser.username;trip.createdAt = new Date().toISOString();data.trips.push(trip);}
+updateProjectStagesFromTrips(trip.projectId);
 mergeAdjacentTrips(trip);
 await saveToServer();closeModal('tripModal');renderAll();notify('Viagem salva');
 }
@@ -2735,17 +2783,20 @@ if (requiredStages.length > 0) {
 servicesList = requiredStages.map(s => s.label).join(', ');
 }
 }
-const subject = encodeURIComponent(`Solicitação de Documentos - Viagem ${proj?.op || '-'} - ${proj?.client || '-'}`);
-// Alterado para enviar somente a Data de Ida
-const body = encodeURIComponent(`Prezado Michel,
-Solicito o envio dos documentos referentes à seguinte viagem:
-Projeto: ${proj?.op || '-'} - ${proj?.client || '-'}
-Data de Ida: ${t.start}
-Colaboradores: ${empsNames}
-Tipo de Contrato: ${empsContract}
-Serviços a realizar: ${servicesList}
+const subject = encodeURIComponent(`${proj?.op || '-'} - ${proj?.client || '-'} - Envio de Documentos para Viagem`);
+
+// Usa a função para deixar apenas os títulos em "negrito" Unicode
+const body = encodeURIComponent(`Prezados, 
+
+Para a viagem à ${proj?.op || '-'} - ${proj?.client || '-'} com previsão de ${t.start}, solicito o envio dos documentos dos seguintes colaboradores:
+
+${toBoldUnicode('Colaboradores:')} ${empsContract}
+${toBoldUnicode('Serviços a realizar:')} ${servicesList}
+
 Atenciosamente,`);
-window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
+const checkoutEmailTo = 'seguranca.trabalho@brunnschweiler.com.br; assistencia.seguranca@brunnschweiler.com.br';
+const checkoutEmailCc = 'danilo.queiroz@brunnschweiler.com.br; michel.paulino@brunnschweiler.com.br; fernando.santos@brunnschweiler.com.br';
+window.open(`mailto:${checkoutEmailTo}?cc=${encodeURIComponent(checkoutEmailCc)}&subject=${subject}&body=${body}`,'_blank');
 }
 
 
@@ -2869,55 +2920,13 @@ if(!start){notify('Informe a data de ida','error');return;}
 if(!end){notify('Informe a data de retorno','error');return;}
 const reportNumber = document.getElementById('tripReportNA').checked ? 'N/A' : document.getElementById('tripReportNumber').value;
 const vehicleInfo = document.getElementById('tripVehicleNA').checked ? 'N/A' : document.getElementById('tripVehicleInfo').value;
-const notes=document.getElementById('tripCompleteNotes').value;
-// --- RESUMO DAS ETAPAS DO PROJETO ---
-const projectStages = STAGE_KEYS.filter(k => p[k] && p[k] !== 'NA');
-if (projectStages.length > 0) {
-    let stagesSummaryHtml = `<h3 class="section-title" style="margin-top:16px;font-size:15px">Status das Etapas do Projeto</h3>
-    <div class="stage-grid">`;
-    
-    projectStages.forEach(k => {
-        const label = STAGE_LABELS[k];
-        const requiredStatus = p[k];
-        
-        // Conta quantas viagens realizaram essa etapa
-        const tripsWithStage = projTrips.filter(t => t.stages && t.stages[k] === 'FEITO');
-        const tripsPartial = projTrips.filter(t => t.stages && t.stages[k] === 'PARCIAL');
-        const tripsNotDone = projTrips.filter(t => t.stages && t.stages[k] === 'NAO_FEITO');
-        
-        let statusBadge = '';
-        let statusText = '';
-        
-        if (requiredStatus === 'FEITO') {
-            statusBadge = '<span class="badge badge-done">Realizado</span>';
-            statusText = `${tripsWithStage.length} viagem(ns) concluíram`;
-        } else if (requiredStatus === 'NAO_FEITO') {
-            statusBadge = '<span class="badge badge-no">Não realizado</span>';
-            statusText = 'Dispensado no projeto';
-        } else if (requiredStatus === 'PARCIAL') {
-            statusBadge = '<span class="badge badge-partial">Parcial</span>';
-            statusText = `${tripsPartial.length} viagem(ns) parcial, ${tripsWithStage.length} concluíram`;
-        } else if (requiredStatus === 'FUTURO') {
-            statusBadge = '<span class="badge badge-pending">Futuro</span>';
-            statusText = 'Aguardando execução';
-        } else if (requiredStatus === 'NECESSARIO') {
-            statusBadge = '<span class="badge badge-warning">Necessário</span>';
-            statusText = `${tripsWithStage.length} de ${projTrips.length} viagem(ns) realizaram`;
-        }
-        
-        stagesSummaryHtml += `<div class="stage-item" style="position:relative;">
-            <label>${label}</label>
-            <div style="margin-top:4px;">${statusBadge}</div>
-            <div style="font-size:10px; color:#6c757d; margin-top:4px;">${statusText}</div>
-        </div>`;
-    });
-    
-    stagesSummaryHtml += `</div>`;
-    html += stagesSummaryHtml;
-}
-// ------------------------------------
+const notesEl = document.getElementById('tripCompleteNotes');
+const notes = notesEl ? notesEl.value : '';
+
+
 let totalCost = 0;
 if (currentTripExpenses.length > 0) {
+// ... continua o código normal ...
 totalCost = currentTripExpenses.reduce((sum, exp) => {
 return sum + (exp.currency === 'BRL' ? exp.amount : (exp.amount * (exp.rate || 1)));
 }, 0);
@@ -2937,6 +2946,7 @@ if (projForSave) {
             data.trips[idx].stages[s.key] = sel.value;
         }
     });
+updateProjectStagesFromTrips(data.trips[idx].projectId);
 }
 
 data.trips[idx].status='Concluída';
@@ -2954,20 +2964,25 @@ const proj = data.projects.find(p => p.id === data.trips[idx].projectId);
 const emps = (data.trips[idx].employeeIds || []).map(eid => data.employees.find(e => e.id === eid)).filter(Boolean).map(e => e.name).join(', ');
 let expensesText = expensesWithTotal.map(e => `- ${e.category}: ${e.currency} ${e.amount} (Cotação: ${e.rate}) = R$ ${e.totalBRL}`).join(`\n`);
 const subject = encodeURIComponent(`Conclusão de Viagem - ${proj?.op || '-'} - ${proj?.client || '-'}`);
-const body = encodeURIComponent(`Prezado Michel,
-A seguinte viagem foi concluída:
+const body = encodeURIComponent(`Prezados,
+
+Informo que a seguinte viagem foi concluída:
+
 Projeto: ${proj?.op || '-'} - ${proj?.client || '-'}
+Relatório do Serviço: ${reportNumber || 'N/A'}
 Data de Ida: ${start}
 Data de Retorno: ${end}
 Colaboradores: ${emps}
-Relatório do Serviço: ${reportNumber || 'N/A'}
 Veículo: ${vehicleInfo || 'N/A'}
+
 Detalhamento de Gastos:
 ${expensesText}
 Custo Total: R$ ${data.trips[idx].cost}
+
 Observações:
 ${notes || 'Nenhuma'}
-Atenciosamente,`);
+
+Atenciosamente.`);
 window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
 closeModal('tripCompleteModal');closeModal('tripDetailModal');currentTripExpenses = [];renderAll();notify('Viagem concluída');
 }
@@ -3442,7 +3457,8 @@ body.innerHTML=html;
 document.getElementById('userModalFooter').innerHTML=`<button class="btn btn-light" onclick="closeModal('userModal')">Cancelar</button><button class="btn btn-primary" onclick="sendCalibRequest()">Enviar Solicitação</button>`;
 modal.classList.add('active');
 }
-const CALIB_EMAIL_CC=['michel.paulino@brunnschweiler.com.br','danilo.queiroz@brunnschweiler.com.br','fernando.santos@brunnschweiler.com.br'];
+const CALIB_EMAIL_TO = 'fabiano.amorim@brunnschweiler.com.br; qualidade.recebimento@brunnschweiler.com.br';
+const CALIB_EMAIL_CC = 'michel.paulino@brunnschweiler.com.br; danilo.queiroz@brunnschweiler.com.br';
 
 
 
@@ -3467,12 +3483,15 @@ async function sendCalibRequest(){
     }).join('\n');
     
     const subject=encodeURIComponent('Solicitação de Calibração de Instrumentos');
-    const body=encodeURIComponent(`Solicito a calibração dos seguintes instrumentos:
+    const body=encodeURIComponent(`Prezados,
+
+Favor agendar a calibração dos seguintes instrumentos:
+
 ${instList}
-Favor providenciar o agendamento.
+
 Atenciosamente,`);
     const cc=encodeURIComponent(CALIB_EMAIL_CC.join(','));
-    window.open(`mailto:michel.paulino@brunnschweiler.com.br?cc=${cc}&subject=${subject}&body=${body}`,'_blank');
+    window.open(`mailto:${CALIB_EMAIL_TO}?cc=${encodeURIComponent(CALIB_EMAIL_CC)}&subject=${subject}&body=${body}`,'_blank');
     
     // 3. Salva a alteração de status no banco de dados
     await saveToServer();
@@ -3602,15 +3621,21 @@ data.instruments[idx].status = 'in-use';
 });
 await saveToServer();closeModal('checkoutModal');renderAll();
 const instList=instrumentIds.map(id=>{const inst=data.instruments.find(i=>i.id===id);return `  - ${inst?.instId||''}: ${inst?.description||''} (Qtd: ${instrumentQtys[id]})`;}).join('\n');
-const subject=encodeURIComponent(`Solicitação NF - Retirada ${checkoutDate}`);
-const body=encodeURIComponent(`Prezado Michel,
-Retirada dos instrumentos:
+const subject=encodeURIComponent(`${project} - Retirada de Instrumentos ${checkoutDate}`);
+const body=encodeURIComponent(`Prezados,
+
+Informo a retirada dos instrumentos:
 ${instList}
-Colaborador: ${emp?.name||'-'}
-Projeto: ${project}
-Data: ${checkoutDate}
+
+${toBoldUnicode('Colaborador:')}: ${emp?.name||'-'}
+${toBoldUnicode('Projeto:')}: ${project}
+${toBoldUnicode('Data:')}: ${checkoutDate}
+
 Atenciosamente,`);
 window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`,'_blank');
+const tripEmailTo = 'michel.paulino@brunnschweiler.com.br; fernando.santos@brunnschweiler.com.br';
+const tripEmailCc = 'danilo.queiroz@brunnschweiler.com.br';
+window.open(`mailto:${tripEmailTo}?cc=${encodeURIComponent(tripEmailCc)}&subject=${subject}&body=${body}`, '_blank');
 notify('Retirada registrada e e-mail aberto');
 }
 function openReturnModal(id){if(!requirePermission('checkout','devolver instrumentos'))return;returnCheckoutId=id;document.getElementById('returnDate').value=new Date().toISOString().split('T')[0];document.getElementById('returnNotes').value='';document.getElementById('returnModal').classList.add('active');}
@@ -3853,8 +3878,8 @@ updateBackupButton();
 notify('Backup exportado com sucesso');
 }
 function sendCredentialsEmail(username, password, email, fullName) {
-const subject = encodeURIComponent('Suas credenciais de acesso - PISEC');
-const body = encodeURIComponent(`Olá ${fullName || emailToName(email)},\nSuas credenciais de acesso ao PISEC foram criadas:\nUsuário: ${username}\nSenha: ${password}\n\nAtenciosamente,`);
+const subject = encodeURIComponent('PISEC - Credenciais de acesso');
+const body = encodeURIComponent(`Olá ${fullName || emailToName(email)},\n\nSuas credenciais de acesso ao PISEC foram criadas:\${toBoldUnicode('Usuário:')}: ${username}\${toBoldUnicode('Senha:')}: ${password}\n\nAtenciosamente,`);
 window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
 notify('Rascunho de e-mail aberto no seu cliente padrão', 'success');
 return true;
