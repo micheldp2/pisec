@@ -1037,6 +1037,8 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <option value="calibration">Calibração de Instrumentos</option>
 <option value="employees">Colaboradores</option>
 <option value="clients">Clientes</option>
+<option value="tasks">Pendências</option>
+<option value="improvements">Melhorias</option>
 </select>
 <select id="reportServiceType" onchange="renderReport()">
 <option value="">Todos os serviços</option>
@@ -4152,6 +4154,8 @@ if(type==='trips')renderTripsReport();
 else if(type==='calibration')renderCalibrationReport();
 else if(type==='employees')renderEmployeesReport();
 else if(type==='clients')renderClientsReport();
+else if(type==='tasks')renderTasksReport();
+else if(type==='improvements')renderImprovementsReport();
 }
 function filterTripsByService(trips,serviceType){
     if(!serviceType) return trips;
@@ -4284,6 +4288,7 @@ const ctx2=document.getElementById('chartEmpTrips');
 if(ctx2){const emps=Object.values(empStats).filter(e=>e.trips>0).sort((a,b)=>b.trips-a.trips);const chart=new Chart(ctx2,{type:'bar',data:{labels:emps.map(e=>e.name.split(' ')[0]),datasets:[{label:'Viagens',data:emps.map(e=>e.trips),backgroundColor:'#002745'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}});reportCharts.push(chart);}
 },100);
 }
+
 function renderClientsReport(){
 const period=getReportPeriod();
 const today=new Date().toISOString().split('T')[0];
@@ -4309,6 +4314,450 @@ if(ctx1){const sorted=Object.entries(clientStats).sort((a,b)=>b[1].trips-a[1].tr
 const ctx2=document.getElementById('chartClientDays');
 if(ctx2){const sorted=Object.entries(clientStats).sort((a,b)=>b[1].days-a[1].days);const chart=new Chart(ctx2,{type:'bar',data:{labels:sorted.map(e=>e[0].substring(0,20)),datasets:[{label:'Dias',data:sorted.map(e=>e[1].days),backgroundColor:'#6f42c1'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});reportCharts.push(chart);}
 },100);
+}
+
+function renderImprovementsReport(){
+if(!data.tasks || data.tasks.length === 0){
+document.getElementById('reportContent').innerHTML='<div class="empty-state"><div class="empty-state-icon">💡</div>Nenhuma melhoria registrada</div>';
+return;
+}
+
+const today = new Date().toISOString().split('T')[0];
+const improvements = data.tasks.filter(t => t.type === 'improvement');
+
+if(improvements.length === 0){
+document.getElementById('reportContent').innerHTML='<div class="empty-state"><div class="empty-state-icon">💡</div>Nenhuma melhoria registrada</div>';
+return;
+}
+
+// Estatísticas por status
+const statusStats = {
+'Não iniciado': improvements.filter(t => t.status === 'Não iniciado').length,
+'Em andamento': improvements.filter(t => t.status === 'Em andamento').length,
+'Com impedimentos': improvements.filter(t => t.status === 'Com impedimentos').length,
+'Concluído': improvements.filter(t => t.status === 'Concluído').length,
+'Cancelado': improvements.filter(t => t.status === 'Cancelado').length
+};
+
+// Melhorias atrasadas
+const overdue = improvements.filter(t => {
+if(!t.deadline) return false;
+if(t.status === 'Concluído' || t.status === 'Cancelado') return false;
+return t.deadline < today;
+});
+
+// Melhorias sem atualização recente
+const noUpdate = improvements.filter(t => {
+if(!t.updatedAt || !t.frequency) return false;
+if(t.status === 'Concluído' || t.status === 'Cancelado') return false;
+const updateDate = t.updatedAt.split('T')[0];
+const nextCheckDate = addDays(updateDate, t.frequency);
+return today > nextCheckDate;
+});
+
+// Por prioridade
+const priorityStats = {};
+for(let i = 0; i <= 6; i++){
+priorityStats[i] = improvements.filter(t => t.priority === i).length;
+}
+
+const totalConcluidas = statusStats['Concluído'];
+const totalEmAndamento = statusStats['Em andamento'];
+const totalAtrasadas = overdue.length;
+const totalSemAtualizacao = noUpdate.length;
+
+let html = `<div class="report-section"><h3>Relatório de Melhorias</h3>
+<div class="report-summary-grid">
+<div class="report-summary-card"><div class="label">Total de Melhorias</div><div class="value">${improvements.length}</div></div>
+<div class="report-summary-card"><div class="label">Concluídas</div><div class="value" style="color:#28a745">${totalConcluidas}</div><div class="sub">${((totalConcluidas/improvements.length)*100).toFixed(1)}% do total</div></div>
+<div class="report-summary-card"><div class="label">Em Andamento</div><div class="value" style="color:#0d6efd">${totalEmAndamento}</div></div>
+<div class="report-summary-card"><div class="label">Atrasadas</div><div class="value" style="color:#dc3545">${totalAtrasadas}</div><div class="sub">Prazo vencido</div></div>
+<div class="report-summary-card"><div class="label">Sem Atualização</div><div class="value" style="color:#f0ad4e">${totalSemAtualizacao}</div><div class="sub">Acima da frequência</div></div>
+<div class="report-summary-card"><div class="label">Com Impedimentos</div><div class="value" style="color:#dc3545">${statusStats['Com impedimentos']}</div></div>
+</div></div>`;
+
+// Gráficos
+html += `<div class="chart-row">
+<div class="report-section"><h3>Status das Melhorias</h3><div class="chart-container"><canvas id="chartImprovStatus"></canvas></div></div>
+<div class="report-section"><h3>Melhorias por Prioridade</h3><div class="chart-container"><canvas id="chartImprovPriority"></canvas></div></div>
+</div>`;
+
+// Tabela de melhorias atrasadas
+if(overdue.length > 0){
+html += `<div class="report-section"><h3>Melhorias Atrasadas (${overdue.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>Descrição</th><th>Prazo</th><th>Dias Atraso</th><th>Status</th><th>Responsáveis</th>
+</tr></thead><tbody>`;
+overdue.sort((a,b) => a.deadline.localeCompare(b.deadline)).forEach(t => {
+const daysOverdue = Math.floor((new Date(today) - new Date(t.deadline)) / (1000*60*60*24));
+const responsibles = (t.responsibles || []).map(id => {
+const emp = data.employees.find(e => e.id === id);
+return emp ? `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>` : '';
+}).filter(Boolean).join('') || '-';
+const desc = (t.description || '').substring(0, 60) + ((t.description || '').length > 60 ? '...' : '');
+html += `<tr>
+<td title="${t.description || ''}">${desc}</td>
+<td><span style="color:#dc3545;font-weight:700">${t.deadline}</span></td>
+<td><span class="badge badge-expired">${daysOverdue} dias</span></td>
+<td><span class="badge badge-no">${t.status}</span></td>
+<td>${responsibles}</td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+}
+
+// Tabela de melhorias sem atualização
+if(noUpdate.length > 0){
+html += `<div class="report-section"><h3>Melhorias Sem Atualização Recente (${noUpdate.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>Descrição</th><th>Última Atualização</th><th>Frequência</th><th>Dias Sem Atualização</th><th>Status</th>
+</tr></thead><tbody>`;
+noUpdate.forEach(t => {
+const updateDate = t.updatedAt.split('T')[0];
+const nextCheckDate = addDays(updateDate, t.frequency);
+const daysNoUpdate = Math.floor((new Date(today) - new Date(nextCheckDate)) / (1000*60*60*24));
+const desc = (t.description || '').substring(0, 60) + ((t.description || '').length > 60 ? '...' : '');
+html += `<tr>
+<td title="${t.description || ''}">${desc}</td>
+<td>${updateDate}</td>
+<td>${t.frequency} dias</td>
+<td><span class="badge badge-warning">${daysNoUpdate} dias</span></td>
+<td><span class="badge badge-pending">${t.status}</span></td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+}
+
+// Tabela completa
+html += `<div class="report-section"><h3>Todas as Melhorias (${improvements.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>Prioridade</th><th>Descrição</th><th>Prazo</th><th>Status</th><th>Responsáveis</th>
+</tr></thead><tbody>`;
+improvements.sort((a,b) => a.priority - b.priority).forEach(t => {
+const priorityColors = ['#dc3545','#dc3545','#f0ad4e','#f0ad4e','#5bc0de','#6c757d','#6c757d'];
+const priorityColor = priorityColors[t.priority] || '#6c757d';
+const responsibles = (t.responsibles || []).map(id => {
+const emp = data.employees.find(e => e.id === id);
+return emp ? `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>` : '';
+}).filter(Boolean).join('') || '-';
+const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
+let statusBadge = '';
+if(t.status === 'Concluído') statusBadge = '<span class="badge badge-done">Concluído</span>';
+else if(t.status === 'Em andamento') statusBadge = '<span class="badge badge-inprogress">Em andamento</span>';
+else if(t.status === 'Com impedimentos') statusBadge = '<span class="badge badge-no">Impedimentos</span>';
+else if(t.status === 'Cancelado') statusBadge = '<span class="badge badge-na">Cancelado</span>';
+else statusBadge = '<span class="badge badge-pending">Não iniciado</span>';
+
+let deadlineDisplay = t.deadline || '-';
+if(t.deadline && t.deadline < today && t.status !== 'Concluído' && t.status !== 'Cancelado'){
+deadlineDisplay = `<span style="color:#dc3545;font-weight:700">${t.deadline}</span>`;
+}
+
+html += `<tr>
+<td><span class="badge" style="background:${priorityColor};color:white;font-weight:700">${t.priority}</span></td>
+<td title="${t.description || ''}">${desc}</td>
+<td>${deadlineDisplay}</td>
+<td>${statusBadge}</td>
+<td>${responsibles}</td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+
+document.getElementById('reportContent').innerHTML = html;
+
+// Renderizar gráficos
+setTimeout(() => {
+// Gráfico de status
+const ctx1 = document.getElementById('chartImprovStatus');
+if(ctx1){
+const chart = new Chart(ctx1, {
+type: 'doughnut',
+data: {
+labels: ['Não iniciado', 'Em andamento', 'Com impedimentos', 'Concluído', 'Cancelado'],
+datasets: [{
+data: [statusStats['Não iniciado'], statusStats['Em andamento'], statusStats['Com impedimentos'], statusStats['Concluído'], statusStats['Cancelado']],
+backgroundColor: ['#5bc0de', '#0d6efd', '#dc3545', '#28a745', '#6c757d']
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: {
+legend: { position: 'bottom' }
+}
+}
+});
+reportCharts.push(chart);
+}
+
+// Gráfico de prioridade
+const ctx2 = document.getElementById('chartImprovPriority');
+if(ctx2){
+const priorityLabels = ['0-Urgente', '1-Muito Alta', '2-Alta', '3-Média', '4-Normal', '5-Baixa', '6-Muito Baixa'];
+const priorityData = [0,1,2,3,4,5,6].map(i => priorityStats[i] || 0);
+const chart = new Chart(ctx2, {
+type: 'bar',
+data: {
+labels: priorityLabels,
+datasets: [{
+label: 'Melhorias',
+data: priorityData,
+backgroundColor: ['#dc3545','#dc3545','#f0ad4e','#f0ad4e','#5bc0de','#6c757d','#6c757d']
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+scales: {
+y: { beginAtZero: true, ticks: { stepSize: 1 } }
+}
+}
+});
+reportCharts.push(chart);
+}
+}, 100);
+}
+
+function renderTasksReport(){
+if(!data.tasks || data.tasks.length === 0){
+document.getElementById('reportContent').innerHTML='<div class="empty-state"><div class="empty-state-icon">📋</div>Nenhuma pendência registrada</div>';
+return;
+}
+
+const today = new Date().toISOString().split('T')[0];
+const tasks = data.tasks.filter(t => t.type === 'demand');
+
+if(tasks.length === 0){
+document.getElementById('reportContent').innerHTML='<div class="empty-state"><div class="empty-state-icon">📋</div>Nenhuma demanda registrada</div>';
+return;
+}
+
+// Estatísticas por status
+const statusStats = {
+'Não iniciado': tasks.filter(t => t.status === 'Não iniciado').length,
+'Em andamento': tasks.filter(t => t.status === 'Em andamento').length,
+'Com impedimentos': tasks.filter(t => t.status === 'Com impedimentos').length,
+'Concluído': tasks.filter(t => t.status === 'Concluído').length,
+'Cancelado': tasks.filter(t => t.status === 'Cancelado').length
+};
+
+// Pendências atrasadas (prazo vencido e não concluídas/canceladas)
+const overdue = tasks.filter(t => {
+if(!t.deadline) return false;
+if(t.status === 'Concluído' || t.status === 'Cancelado') return false;
+return t.deadline < today;
+});
+
+// Pendências sem atualização recente
+const noUpdate = tasks.filter(t => {
+if(!t.updatedAt || !t.frequency) return false;
+if(t.status === 'Concluído' || t.status === 'Cancelado') return false;
+const updateDate = t.updatedAt.split('T')[0];
+const nextCheckDate = addDays(updateDate, t.frequency);
+return today > nextCheckDate;
+});
+
+// Por cliente
+const clientStats = {};
+tasks.forEach(t => {
+if(!t.client) return;
+if(!clientStats[t.client]) clientStats[t.client] = {total: 0, concluidas: 0, emAndamento: 0, atrasadas: 0};
+clientStats[t.client].total++;
+if(t.status === 'Concluído') clientStats[t.client].concluidas++;
+else if(t.status === 'Em andamento') clientStats[t.client].emAndamento++;
+if(t.deadline && t.deadline < today && t.status !== 'Concluído' && t.status !== 'Cancelado') clientStats[t.client].atrasadas++;
+});
+
+// Por prioridade
+const priorityStats = {};
+for(let i = 0; i <= 6; i++){
+priorityStats[i] = tasks.filter(t => t.priority === i).length;
+}
+
+const totalConcluidas = statusStats['Concluído'];
+const totalEmAndamento = statusStats['Em andamento'];
+const totalAtrasadas = overdue.length;
+const totalSemAtualizacao = noUpdate.length;
+
+let html = `<div class="report-section"><h3>Relatório de Pendências</h3>
+<div class="report-summary-grid">
+<div class="report-summary-card"><div class="label">Total de Pendências</div><div class="value">${tasks.length}</div></div>
+<div class="report-summary-card"><div class="label">Concluídas</div><div class="value" style="color:#28a745">${totalConcluidas}</div><div class="sub">${((totalConcluidas/tasks.length)*100).toFixed(1)}% do total</div></div>
+<div class="report-summary-card"><div class="label">Em Andamento</div><div class="value" style="color:#0d6efd">${totalEmAndamento}</div></div>
+<div class="report-summary-card"><div class="label">Atrasadas</div><div class="value" style="color:#dc3545">${totalAtrasadas}</div><div class="sub">Prazo vencido</div></div>
+<div class="report-summary-card"><div class="label">Sem Atualização</div><div class="value" style="color:#f0ad4e">${totalSemAtualizacao}</div><div class="sub">Acima da frequência</div></div>
+<div class="report-summary-card"><div class="label">Com Impedimentos</div><div class="value" style="color:#dc3545">${statusStats['Com impedimentos']}</div></div>
+</div></div>`;
+
+// Gráficos
+html += `<div class="chart-row">
+<div class="report-section"><h3>Status das Pendências</h3><div class="chart-container"><canvas id="chartTaskStatus"></canvas></div></div>
+<div class="report-section"><h3>Pendências por Prioridade</h3><div class="chart-container"><canvas id="chartTaskPriority"></canvas></div></div>
+</div>`;
+
+// Tabela de pendências atrasadas
+if(overdue.length > 0){
+html += `<div class="report-section"><h3>Pendências Atrasadas (${overdue.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>OP</th><th>Cliente</th><th>Máquina</th><th>Descrição</th><th>Prazo</th><th>Dias Atraso</th><th>Status</th><th>Responsáveis</th>
+</tr></thead><tbody>`;
+overdue.sort((a,b) => a.deadline.localeCompare(b.deadline)).forEach(t => {
+const daysOverdue = Math.floor((new Date(today) - new Date(t.deadline)) / (1000*60*60*24));
+const responsibles = (t.responsibles || []).map(id => {
+const emp = data.employees.find(e => e.id === id);
+return emp ? `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>` : '';
+}).filter(Boolean).join('') || '-';
+const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
+html += `<tr>
+<td><strong>${t.op || '-'}</strong></td>
+<td>${t.client || '-'}</td>
+<td>${t.machine || '-'}</td>
+<td title="${t.description || ''}">${desc}</td>
+<td><span style="color:#dc3545;font-weight:700">${t.deadline}</span></td>
+<td><span class="badge badge-expired">${daysOverdue} dias</span></td>
+<td><span class="badge badge-no">${t.status}</span></td>
+<td>${responsibles}</td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+}
+
+// Tabela de pendências sem atualização
+if(noUpdate.length > 0){
+html += `<div class="report-section"><h3>Pendências Sem Atualização Recente (${noUpdate.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>OP</th><th>Cliente</th><th>Descrição</th><th>Última Atualização</th><th>Frequência</th><th>Dias Sem Atualização</th><th>Status</th>
+</tr></thead><tbody>`;
+noUpdate.forEach(t => {
+const updateDate = t.updatedAt.split('T')[0];
+const nextCheckDate = addDays(updateDate, t.frequency);
+const daysNoUpdate = Math.floor((new Date(today) - new Date(nextCheckDate)) / (1000*60*60*24));
+const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
+html += `<tr>
+<td><strong>${t.op || '-'}</strong></td>
+<td>${t.client || '-'}</td>
+<td title="${t.description || ''}">${desc}</td>
+<td>${updateDate}</td>
+<td>${t.frequency} dias</td>
+<td><span class="badge badge-warning">${daysNoUpdate} dias</span></td>
+<td><span class="badge badge-pending">${t.status}</span></td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+}
+
+// Tabela por cliente
+if(Object.keys(clientStats).length > 0){
+html += `<div class="report-section"><h3>Pendências por Cliente</h3>
+<div class="table-container"><table><thead><tr>
+<th>Cliente</th><th>Total</th><th>Concluídas</th><th>Em Andamento</th><th>Atrasadas</th><th>% Concluído</th>
+</tr></thead><tbody>`;
+Object.entries(clientStats).sort((a,b) => b[1].total - a[1].total).forEach(([client, stats]) => {
+const percent = ((stats.concluidas / stats.total) * 100).toFixed(1);
+html += `<tr>
+<td><strong>${client}</strong></td>
+<td>${stats.total}</td>
+<td><span style="color:#28a745;font-weight:700">${stats.concluidas}</span></td>
+<td><span style="color:#0d6efd;font-weight:700">${stats.emAndamento}</span></td>
+<td>${stats.atrasadas > 0 ? `<span style="color:#dc3545;font-weight:700">${stats.atrasadas}</span>` : '0'}</td>
+<td>${percent}%</td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+}
+
+// Tabela completa
+html += `<div class="report-section"><h3>Todas as Pendências (${tasks.length})</h3>
+<div class="table-container"><table><thead><tr>
+<th>Prioridade</th><th>OP</th><th>Cliente</th><th>Máquina</th><th>Local</th><th>Descrição</th><th>Prazo</th><th>Status</th><th>Responsáveis</th>
+</tr></thead><tbody>`;
+tasks.sort((a,b) => a.priority - b.priority).forEach(t => {
+const priorityColors = ['#dc3545','#dc3545','#f0ad4e','#f0ad4e','#5bc0de','#6c757d','#6c757d'];
+const priorityColor = priorityColors[t.priority] || '#6c757d';
+const responsibles = (t.responsibles || []).map(id => {
+const emp = data.employees.find(e => e.id === id);
+return emp ? `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>` : '';
+}).filter(Boolean).join('') || '-';
+const desc = (t.description || '').substring(0, 40) + ((t.description || '').length > 40 ? '...' : '');
+let statusBadge = '';
+if(t.status === 'Concluído') statusBadge = '<span class="badge badge-done">Concluído</span>';
+else if(t.status === 'Em andamento') statusBadge = '<span class="badge badge-inprogress">Em andamento</span>';
+else if(t.status === 'Com impedimentos') statusBadge = '<span class="badge badge-no">Impedimentos</span>';
+else if(t.status === 'Cancelado') statusBadge = '<span class="badge badge-na">Cancelado</span>';
+else statusBadge = '<span class="badge badge-pending">Não iniciado</span>';
+
+let deadlineDisplay = t.deadline || '-';
+if(t.deadline && t.deadline < today && t.status !== 'Concluído' && t.status !== 'Cancelado'){
+deadlineDisplay = `<span style="color:#dc3545;font-weight:700">${t.deadline}</span>`;
+}
+
+html += `<tr>
+<td><span class="badge" style="background:${priorityColor};color:white;font-weight:700">${t.priority}</span></td>
+<td><strong>${t.op || '-'}</strong></td>
+<td>${t.client || '-'}</td>
+<td>${t.machine || '-'}</td>
+<td>${t.location || '-'}</td>
+<td title="${t.description || ''}">${desc}</td>
+<td>${deadlineDisplay}</td>
+<td>${statusBadge}</td>
+<td>${responsibles}</td>
+</tr>`;
+});
+html += `</tbody></table></div></div>`;
+
+document.getElementById('reportContent').innerHTML = html;
+
+// Renderizar gráficos
+setTimeout(() => {
+// Gráfico de status
+const ctx1 = document.getElementById('chartTaskStatus');
+if(ctx1){
+const chart = new Chart(ctx1, {
+type: 'doughnut',
+data: {
+labels: ['Não iniciado', 'Em andamento', 'Com impedimentos', 'Concluído', 'Cancelado'],
+datasets: [{
+data: [statusStats['Não iniciado'], statusStats['Em andamento'], statusStats['Com impedimentos'], statusStats['Concluído'], statusStats['Cancelado']],
+backgroundColor: ['#5bc0de', '#0d6efd', '#dc3545', '#28a745', '#6c757d']
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: {
+legend: { position: 'bottom' }
+}
+}
+});
+reportCharts.push(chart);
+}
+
+// Gráfico de prioridade
+const ctx2 = document.getElementById('chartTaskPriority');
+if(ctx2){
+const priorityLabels = ['0-Urgente', '1-Muito Alta', '2-Alta', '3-Média', '4-Normal', '5-Baixa', '6-Muito Baixa'];
+const priorityData = [0,1,2,3,4,5,6].map(i => priorityStats[i] || 0);
+const chart = new Chart(ctx2, {
+type: 'bar',
+data: {
+labels: priorityLabels,
+datasets: [{
+label: 'Pendências',
+data: priorityData,
+backgroundColor: ['#dc3545','#dc3545','#f0ad4e','#f0ad4e','#5bc0de','#6c757d','#6c757d']
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+scales: {
+y: { beginAtZero: true, ticks: { stepSize: 1 } }
+}
+}
+});
+reportCharts.push(chart);
+}
+}, 100);
 }
 function closeModal(id){document.getElementById(id).classList.remove('active');}
 document.querySelectorAll('.modal-overlay').forEach(m=>{
