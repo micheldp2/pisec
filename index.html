@@ -292,7 +292,9 @@ tr:hover { background: #f8f9fa; }
 <div class="modal" style="max-width:600px">
 <div class="modal-header"><div class="modal-title" id="userFormTitle">Novo Usuário</div><button class="modal-close" onclick="closeModal('userFormModal')">×</button></div>
 <div class="modal-body">
-<div class="form-group" style="margin-bottom:12px"><label>E-mail (será o usuário de login)</label><input type="email" id="newUserEmail" placeholder="usuario@brunnschweiler.com.br"><small style="color:#6c757d;margin-top:4px;display:block">O sistema abrirá seu e-mail com o usuário e senha gerados automaticamente.</small></div>
+<div class="form-group" style="margin-bottom:12px"><label>E-mail (será o usuário de login)</label><input type="email" id="newUserEmail" placeholder="usuario@brunnschweiler.com.br"><small style="color:#6c757d;margin-top:4px;display:block" id="newUserEmailHint">O sistema abrirá seu e-mail com o usuário e senha gerados automaticamente.</small></div>
+<div class="form-group" style="margin-bottom:12px"><label>Nome Completo</label><input type="text" id="newUserFullName" placeholder="Ex: João da Silva"></div>
+<div class="form-group" style="margin-bottom:12px"><label>Cargo / Função</label><input type="text" id="newUserRole" placeholder="Ex: Técnico de Campo"></div>
 <div class="form-group"><label>Permissões adicionais (além do acesso básico de visualização)</label><div class="perm-grid" id="newUserPerms"></div></div>
 </div>
 <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('userFormModal')">Cancelar</button><button class="btn btn-primary" onclick="createUser()">Criar usuário</button></div>
@@ -598,6 +600,79 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('returnModal')">Cancelar</button><button class="btn btn-primary" onclick="confirmReturn()">Confirmar</button></div>
 </div>
 </div>
+<div class="modal-overlay" id="taskModal">
+    <div class="modal" style="max-width:900px">
+        <div class="modal-header">
+            <div class="modal-title" id="taskModalTitle">Nova Pendência</div>
+            <button class="modal-close" onclick="closeModal('taskModal')">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="taskType">
+                        <option value="demand">Demanda</option>
+                        <option value="improvement">Melhoria</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Prioridade (0=Urgente, 6=Baixa)</label>
+                    <select id="taskPriority">
+                        <option value="0">0 - Urgente</option>
+                        <option value="1">1 - Muito Alta</option>
+                        <option value="2">2 - Alta</option>
+                        <option value="3" selected>3 - Média</option>
+                        <option value="4">4 - Normal</option>
+                        <option value="5">5 - Baixa</option>
+                        <option value="6">6 - Muito Baixa</option>
+                    </select>
+                </div>
+                <div class="form-group task-project-field"><label>OP Principal</label><input type="text" id="taskOp"></div>
+                <div class="form-group task-project-field"><label>Cliente</label><input type="text" id="taskClient"></div>
+                <div class="form-group task-project-field"><label>Máquina</label><input type="text" id="taskMachine"></div>
+                <div class="form-group task-project-field"><label>Local</label><input type="text" id="taskLocation"></div>
+                <div class="form-group full task-project-field"><label>Projeto</label><input type="text" id="taskProject"></div>
+                <div class="form-group full"><label>Descrição / Escopo</label><textarea id="taskDescription" style="min-height:80px"></textarea></div>
+                <div class="form-group"><label>Solicitado em</label><input type="date" id="taskRequestedDate"></div>
+                <div class="form-group" id="taskStartDateGroup"><label>Iniciado em</label><input type="date" id="taskStartDate"></div>
+                <div class="form-group"><label>Prazo</label><input type="date" id="taskDeadline"></div>
+                <div class="form-group" id="taskCompletedDateGroup" style="display:none;"><label>Concluído em</label><input type="date" id="taskCompletedDate" readonly style="background:#e9ecef;"></div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="taskStatus">
+                        <option value="Não iniciado">Não iniciado</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Com impedimentos">Com impedimentos</option>
+                        <option value="Concluído">Concluído</option>
+                        <option value="Cancelado">Cancelado</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Freq. Acompanhamento (dias)</label><input type="number" id="taskFrequency" value="7" min="1"></div>
+                <div class="form-group full">
+                    <label>Responsáveis (selecione os colaboradores)</label>
+                    <div id="taskResponsibles" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#f8f9fa;border:1px solid #e9ecef;border-radius:6px;min-height:40px"></div>
+                </div>
+            </div>
+            
+            <div id="taskHistorySection" style="display:none; margin-top:24px; border-top:2px solid #002745; padding-top:16px;">
+                <h3 class="section-title" style="font-size:15px;">Histórico de Atualizações</h3>
+                <div id="taskHistoryList" style="max-height:250px; overflow-y:auto; margin-bottom:12px;"></div>
+                
+                <div style="background:#f0f4ff; border:2px dashed #002745; border-radius:8px; padding:12px;">
+                    <label style="font-size:12px; font-weight:600; color:#002745; display:block; margin-bottom:6px;">➕ Adicionar nova atualização</label>
+                    <textarea id="taskNewUpdate" placeholder="Descreva o andamento, mudanças, impedimentos..." style="width:100%; min-height:60px; padding:8px; border:1px solid #ced4da; border-radius:6px; font-size:13px;"></textarea>
+                    <button class="btn btn-primary btn-sm" onclick="addTaskUpdate()" style="margin-top:8px;">Salvar Atualização</button>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-light" onclick="closeModal('taskModal')">Cancelar</button>
+            <button class="btn btn-danger action-edit-projects" id="taskDeleteBtn" onclick="deleteTask()" style="display:none;">Excluir</button>
+            <button class="btn btn-success action-edit-projects" id="taskCompleteBtn" onclick="completeTask()" style="display:none;">✓ Concluir</button>
+            <button class="btn btn-primary" onclick="saveTask()">Salvar</button>
+        </div>
+    </div>
+</div>
 <div class="modal-overlay" id="dayModal">
 <div class="modal" style="max-width:600px">
 <div class="modal-header"><div class="modal-title" id="dayModalTitle">Detalhes</div><button class="modal-close" onclick="closeModal('dayModal')">×</button></div>
@@ -632,6 +707,7 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 <div class="tab" data-tab="employees">Colaboradores <span class="tab-warn-badge" id="warnBadge-employees" onclick="event.stopPropagation(); showTabWarnings('employees')"></span></div>
 <div class="tab" data-tab="instruments">Instrumentos <span class="tab-warn-badge" id="warnBadge-instruments" onclick="event.stopPropagation(); showTabWarnings('instruments')"></span></div>
 <div class="tab tab-reports" data-tab="reports">Relatórios</div>
+<div class="tab" data-tab="tasks">Pendências <span class="tab-warn-badge" id="warnBadge-tasks" onclick="event.stopPropagation(); showTabWarnings('tasks')"></span></div>
 </div>
 <div class="content">
 <div class="tab-content active" id="tab-calendar">
@@ -771,6 +847,164 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
 </tr></thead><tbody id="checkoutsTable"></tbody></table></div>
 </div>
 </div>
+<div class="tab-content" id="tab-tasks">
+    
+    <div id="tasksWarningsContainer"></div>
+    
+    <div class="sub-tabs">
+        <div class="sub-tab active" data-sub="tasks-demands">Demandas</div>
+        <div class="sub-tab" data-sub="tasks-improvements">Melhorias</div>
+    </div>
+    
+    <!-- SUB-ABA: DEMANDAS -->
+    <div class="sub-content active" id="sub-tasks-demands">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 class="section-title" style="margin:0">Demandas de Confiabilidade</h3>
+            <button class="btn btn-primary action-edit-projects" onclick="openTaskModal('demand')">+ Nova Demanda</button>
+        </div>
+        
+        <div class="filters">
+            <select id="filterTaskDemandStatus" onchange="renderTasks()">
+                <option value="">Todos os status</option>
+                <option value="Não iniciado">Não iniciado</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Com impedimentos">Com impedimentos</option>
+                <option value="Concluído">Concluído</option>
+                <option value="Cancelado">Cancelado</option>
+            </select>
+            <select id="filterTaskDemandPriority" onchange="renderTasks()">
+                <option value="">Todas prioridades</option>
+                <option value="0">0 - Urgente</option>
+                <option value="1">1 - Muito Alta</option>
+                <option value="2">2 - Alta</option>
+                <option value="3">3 - Média</option>
+                <option value="4">4 - Normal</option>
+                <option value="5">5 - Baixa</option>
+                <option value="6">6 - Muito Baixa</option>
+            </select>
+            <input type="text" id="filterTaskDemandSearch" placeholder="🔍 Buscar por cliente, máquina, projeto..." oninput="renderTasks()" style="flex:1; min-width:200px;">
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:60px;">Prior.</th>
+                        <th>OP</th>
+                        <th>Cliente</th>
+                        <th>Máquina</th>
+                        <th>Local</th>
+                        <th>Projeto</th>
+                        <th>Descrição</th>
+                        <th>Iniciado em</th>
+                        <th>Prazo</th>
+                        <th>Status</th>
+                        <th>Última Atualização</th>
+                        <th>Responsáveis</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksDemandsTable"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- SUB-ABA: MELHORIAS -->
+    <div class="sub-content" id="sub-tasks-improvements">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 class="section-title" style="margin:0">Melhorias de Confiabilidade</h3>
+            <button class="btn btn-primary action-edit-projects" onclick="openTaskModal('improvement')">+ Nova Melhoria</button>
+        </div>
+        
+        <div class="filters">
+            <select id="filterTaskImprovStatus" onchange="renderTasks()">
+                <option value="">Todos os status</option>
+                <option value="Não iniciado">Não iniciado</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Com impedimentos">Com impedimentos</option>
+                <option value="Concluído">Concluído</option>
+                <option value="Cancelado">Cancelado</option>
+            </select>
+            <select id="filterTaskImprovPriority" onchange="renderTasks()">
+                <option value="">Todas prioridades</option>
+                <option value="0">0 - Urgente</option>
+                <option value="1">1 - Muito Alta</option>
+                <option value="2">2 - Alta</option>
+                <option value="3">3 - Média</option>
+                <option value="4">4 - Normal</option>
+                <option value="5">5 - Baixa</option>
+                <option value="6">6 - Muito Baixa</option>
+            </select>
+            <input type="text" id="filterTaskImprovSearch" placeholder="🔍 Buscar..." oninput="renderTasks()" style="flex:1; min-width:200px;">
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:60px;">Prior.</th>
+                        <th>Descrição</th>
+                        <th>Iniciado em</th>
+                        <th>Prazo</th>
+                        <th>Status</th>
+                        <th>Última Atualização</th>
+                        <th>Responsáveis</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksImprovementsTable"></tbody>
+            </table>
+        </div>
+    </div>
+</div>    
+    <!-- SUB-ABA: MELHORIAS -->
+    <div class="sub-content" id="sub-tasks-improvements">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 class="section-title" style="margin:0">Melhorias de Confiabilidade</h3>
+            <button class="btn btn-primary action-edit-projects" onclick="openTaskModal('improvement')">+ Nova Melhoria</button>
+        </div>
+        
+        <div class="filters">
+            <select id="filterTaskImprovStatus" onchange="renderTasks()">
+                <option value="">Todos os status</option>
+                <option value="Não iniciado">Não iniciado</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Com impedimentos">Com impedimentos</option>
+                <option value="Concluído">Concluído</option>
+                <option value="Cancelado">Cancelado</option>
+            </select>
+            <select id="filterTaskImprovPriority" onchange="renderTasks()">
+                <option value="">Todas prioridades</option>
+                <option value="0">0 - Urgente</option>
+                <option value="1">1 - Muito Alta</option>
+                <option value="2">2 - Alta</option>
+                <option value="3">3 - Média</option>
+                <option value="4">4 - Normal</option>
+                <option value="5">5 - Baixa</option>
+                <option value="6">6 - Muito Baixa</option>
+            </select>
+            <input type="text" id="filterTaskImprovSearch" placeholder="🔍 Buscar..." oninput="renderTasks()" style="flex:1; min-width:200px;">
+        </div>
+        
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th style="width:60px;">Prior.</th>
+                <th>Descrição</th>
+                <th>Iniciado em</th>
+                <th>Prazo</th>
+                <th>Status</th>
+                <th>Última Atualização</th>
+                <th>Responsáveis</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tasksImprovementsTable"></tbody>
+    </table>
+</div>
+    </div>
+</div>
 <div class="tab-content" id="tab-reports">
 <div class="report-header">
 <h2>Relatórios Gerenciais</h2>
@@ -823,22 +1057,33 @@ const CURRENCIES = [
 {code:'USD', name:'Dólar Americano (US$)', rate:5.0},{code:'EUR', name:'Euro (€)', rate:5.4},{code:'JPY', name:'Iene Japonês (¥)', rate:0.033},{code:'GBP', name:'Libra Esterlina (£)', rate:6.3},{code:'AUD', name:'Dólar Australiano (A$)', rate:3.3},{code:'CAD', name:'Dólar Canadense (C$)', rate:3.7},{code:'CHF', name:'Franco Suíço (CHF)', rate:5.6},{code:'CNY', name:'Yuan Chinês (¥)', rate:0.69},{code:'SEK', name:'Coroa Sueca (kr)', rate:0.48},{code:'NZD', name:'Dólar Neozelandês (NZ$)', rate:3.0},{code:'MXN', name:'Peso Mexicano (MX$)', rate:0.29},{code:'SGD', name:'Dólar de Singapura (S$)', rate:3.7},{code:'HKD', name:'Dólar de Hong Kong (HK$)', rate:0.64},{code:'NOK', name:'Coroa Norueguesa (kr)', rate:0.47},{code:'KRW', name:'Won Sul-Coreano (₩)', rate:0.0037},{code:'TRY', name:'Lira Turca (₺)', rate:0.15},{code:'INR', name:'Rupia Indiana (₹)', rate:0.060},{code:'RUB', name:'Rublo Russo (₽)', rate:0.055},{code:'BRL', name:'Real Brasileiro (R$)', rate:1.0},{code:'ZAR', name:'Rand Sul-Africano (R)', rate:0.28},{code:'ARS', name:'Peso Argentino (AR$)', rate:0.0053},{code:'BOB', name:'Boliviano (Bs)', rate:0.72},{code:'CLP', name:'Peso Chileno (CLP$)', rate:0.0053},{code:'COP', name:'Peso Colombiano (COP$)', rate:0.0013},{code:'CRC', name:'Colón Costarriquenho (₡)', rate:0.0098},{code:'CUP', name:'Peso Cubano (₱)', rate:0.042},{code:'DOP', name:'Peso Dominicano (RD$)', rate:0.084},{code:'GTQ', name:'Quetzal Guatemalteco (Q)', rate:0.65},{code:'HNL', name:'Lempira Hondurenha (L)', rate:0.20},{code:'JMD', name:'Dólar Jamaicano (J$)', rate:0.032},{code:'NIO', name:'Córdoba Nicaraguense (C$)', rate:0.14},{code:'PAB', name:'Balboa Panamenho (B/.)', rate:5.0},{code:'PEN', name:'Sol Peruano (S/)', rate:1.35},{code:'PYG', name:'Guarani Paraguaio (₲)', rate:0.00068},{code:'UYU', name:'Peso Uruguaio ($U)', rate:0.13},{code:'VES', name:'Bolívar Venezuelano (Bs)', rate:0.14},{code:'SVC', name:'Colom Salvadorenho (₡)', rate:0.57},{code:'BBD', name:'Dólar Barbadiano (Bds$)', rate:2.5},{code:'BMD', name:'Dólar Bermudense (BD$)', rate:5.0},{code:'BZD', name:'Dólar Belizenho (BZ$)', rate:2.5},{code:'GYD', name:'Dólar Guianense (G$)', rate:0.024},{code:'HTG', name:'Gourde Haitiano (G)', rate:0.038},{code:'XCD', name:'Dólar do Caribe Oriental (EC$)', rate:1.85}
 ];
 const EDITABLE_PERMISSIONS = [
-  {key:'edit_projects',label:'Editar projetos',section:'Edição'},
-  {key:'edit_trips',label:'Editar viagens',section:'Edição'},
-  {key:'edit_employees',label:'Editar colaboradores',section:'Edição'},
-  {key:'edit_documents',label:'Editar documentos',section:'Edição'},
-  {key:'edit_instruments',label:'Cadastrar instrumentos',section:'Edição'},
-  {key:'checkout',label:'Retirar/devolver instrumentos',section:'Edição'},
-  {key:'manage_server',label:'Configurar servidor',section:'Administração'},
-  {key:'manage_users',label:'Gerenciar usuários',section:'Administração'},
-  {key:'import_export',label:'Importar/Exportar Backup',section:'Administração'} // <-- ADICIONE ESTA LINHA
+{key:'edit_projects',label:'Editar projetos',section:'Edição'},
+{key:'edit_trips',label:'Editar viagens',section:'Edição'},
+{key:'edit_employees',label:'Editar colaboradores',section:'Edição'},
+{key:'edit_documents',label:'Editar documentos',section:'Edição'},
+{key:'edit_instruments',label:'Cadastrar instrumentos',section:'Edição'},
+{key:'checkout',label:'Retirar/devolver instrumentos',section:'Edição'},
+{key:'manage_server',label:'Configurar servidor',section:'Administração'},
+{key:'manage_users',label:'Gerenciar usuários',section:'Administração'},
+{key:'import_export',label:'Importar/Exportar Backup',section:'Administração'}
+];
+const VIEW_PERMISSIONS = [
+{key:'view_calendar',label:'Ver calendário',section:'Visualização'},
+{key:'view_projects',label:'Ver projetos',section:'Visualização'},
+{key:'view_trips',label:'Ver viagens',section:'Visualização'},
+{key:'view_employees',label:'Ver colaboradores',section:'Visualização'},
+{key:'view_documents',label:'Ver documentos',section:'Visualização'},
+{key:'view_instruments',label:'Ver instrumentos',section:'Visualização'},
+{key:'view_reports',label:'Ver relatórios',section:'Visualização'},
+{key:'view_tasks',label:'Ver pendências/melhorias',section:'Visualização'}
 ];
 const ALL_PERMISSIONS = [
-{key:'view_calendar',label:'Ver calendário',section:'Visualização'},{key:'view_projects',label:'Ver projetos',section:'Visualização'},{key:'view_trips',label:'Ver viagens',section:'Visualização'},{key:'view_employees',label:'Ver colaboradores',section:'Visualização'},{key:'view_documents',label:'Ver documentos',section:'Visualização'},{key:'view_instruments',label:'Ver instrumentos',section:'Visualização'},{key:'view_reports',label:'Ver relatórios',section:'Visualização'},...EDITABLE_PERMISSIONS
+{key:'view_calendar',label:'Ver calendário',section:'Visualização'},{key:'view_projects',label:'Ver projetos',section:'Visualização'},{key:'view_trips',label:'Ver viagens',section:'Visualização'},{key:'view_employees',label:'Ver colaboradores',section:'Visualização'},{key:'view_documents',label:'Ver documentos',section:'Visualização'},{key:'view_instruments',label:'Ver instrumentos',section:'Visualização'},{key:'view_reports',label:'Ver relatórios',section:'Visualização'},{key:'view_tasks',label:'Ver pendências/melhorias',section:'Visualização'},...EDITABLE_PERMISSIONS
 ];
 const VIEWER_PERMISSIONS = ['view_calendar','view_projects','view_trips','view_employees','view_instruments'];
 let currentYear = new Date().getFullYear();
 let currentMonth = new Date().getMonth();
+let editingUserId = null;
 let editingId = null;
 let tempAbsences = [];
 let tempContacts = [];
@@ -853,7 +1098,7 @@ let serverConfig = {type:'firebase',url:FIREBASE_DEFAULT_URL,key:FIREBASE_DEFAUL
 function firebaseUrl(url,key){return key?`${url}${url.includes('?')?'&':'?'}auth=${encodeURIComponent(key)}`:url;}
 let calibSelection = {};
 let sortState = {};
-let data = {projects:[],trips:[],employees:[],documents:[],instruments:[],checkouts:[],users:[]};
+let data = {projects:[],trips:[],employees:[],documents:[],instruments:[],checkouts:[],users:[],tasks:[]};
 
 // Funções de Máscara e Validação
 function maskPhone(el){let v=el.value.replace(/\D/g,'');let countryCode='';let localNumber=v;if(v.length>11){countryCode=v.substring(0,v.length-11);localNumber=v.substring(v.length-11);}if(localNumber.length>10){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2,7)}-${localNumber.substring(7)}`;}else if(localNumber.length>6){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2,6)}-${localNumber.substring(6)}`;}else if(localNumber.length>2){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2)}`;}else if(localNumber.length>0){localNumber=`(${localNumber}`;}el.value=countryCode?`+${countryCode} ${localNumber}`:localNumber;}
@@ -1026,7 +1271,7 @@ return kb.date.localeCompare(ka.date);
 function applyPermissions(){
   const map={'edit-projects':'edit_projects','edit-trips':'edit_trips','edit-employees':'edit_employees','edit-documents':'edit_documents','edit-instruments':'edit_instruments','checkout':'checkout','manage-users':'manage_users','admin':'manage_users','import-export':'import_export'};
 Object.entries(map).forEach(([cls,perm])=>{document.querySelectorAll('.action-'+cls).forEach(el=>{el.style.display=hasPerm(perm)?'':'none';});});
-const tabMap={calendar:'view_calendar',projects:'view_projects',trips:'view_trips',employees:'view_employees',instruments:'view_instruments',reports:'view_reports'};
+const tabMap={calendar:'view_calendar',projects:'view_projects',trips:'view_trips',employees:'view_employees',instruments:'view_instruments',reports:'view_reports',tasks:'view_tasks'};
 document.querySelectorAll('.tab').forEach(tab=>{
 const p=tabMap[tab.dataset.tab];
 if(p&&!hasPerm(p))tab.style.display='none';
@@ -1096,41 +1341,155 @@ const footer=document.getElementById('userModalFooter');
 let html='<div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">';
 html+=`<strong style="color:#002745">${data.users.length} usuário(s)</strong>`;
 html+='<button class="btn btn-primary btn-sm" onclick="openNewUserForm()">+ Novo Usuário</button></div>';
-html+='<div class="table-container"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Permissões</th><th>Ações</th></tr></thead><tbody>';
+html+='<div class="table-container"><table><thead><tr><th>Usuário (E-mail)</th><th>Nome Completo</th><th>Cargo</th><th>Permissões</th><th>Ações</th></tr></thead><tbody>';
 data.users.forEach(u=>{
 const permCount=u.permissions?u.permissions.length:0;
 const isDef=u.isDefault?'<span class="badge badge-active">Sistema</span> ':'';
-html+=`<tr><td><strong>${u.username}</strong></td><td>${emailToName(u.username)}</td><td><span class="badge badge-pending">${permCount} perms</span> ${isDef}</td><td>${!u.isDefault?`<button class="btn btn-warning btn-sm" onclick="resetPassword('${u.id}')" style="margin-right:4px">Nova Senha</button><button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Excluir</button>`:'<span style="color:#6c757d">Protegido</span>'}</td></tr>`;
-});
+html+=`<tr><td><strong>${u.username}</strong></td><td>${u.fullName || emailToName(u.username)}</td><td>${u.role || '-'}</td><td><span class="badge badge-pending">${permCount} perms</span> ${isDef}</td><td>${!u.isDefault?`<button class="btn btn-info btn-sm" onclick="editUser('${u.id}')" style="margin-right:4px">Editar</button><button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Excluir</button>`:'<span style="color:#6c757d">Protegido</span>'}</td></tr>`;});
 html+='</tbody></table></div>';
 body.innerHTML=html;
 footer.innerHTML='<button class="btn btn-light" onclick="closeModal(\'userModal\')">Fechar</button>';
 modal.classList.add('active');
 }
+function editUser(userId) {
+    if (!requirePermission('manage_users', 'editar usuário')) return;
+    const u = data.users.find(x => x.id === userId);
+    if (!u || u.isDefault) {
+        notify('Não é possível editar este usuário', 'error');
+        return;
+    }
+    
+    editingUserId = userId;
+    document.getElementById('userFormTitle').textContent = 'Editar Usuário';
+document.getElementById('newUserEmail').value = u.username || '';
+document.getElementById('newUserEmail').disabled = true;
+document.getElementById('newUserEmailHint').textContent = 'O e-mail não pode ser alterado pois é o usuário de login.';
+document.getElementById('newUserFullName').value = u.fullName || '';
+document.getElementById('newUserRole').value = u.role || '';
+    
+    // Preenche as permissões
+    const grid = document.getElementById('newUserPerms');
+let html = '';
+let curSec = '';
+// Primeiro exibe as permissões de Visualização
+VIEW_PERMISSIONS.forEach(p => {
+if (p.section !== curSec) {
+curSec = p.section;
+html += `<div class="perm-section-title">${curSec}</div>`;
+}
+const isChecked = u.permissions && u.permissions.includes(p.key) ? 'checked' : '';
+html += `<div class="perm-item"><input type="checkbox" id="nup_${p.key}" value="${p.key}" ${isChecked}><label for="nup_${p.key}">${p.label}</label></div>`;
+});
+// Depois exibe as permissões de Edição e Administração
+EDITABLE_PERMISSIONS.forEach(p => {
+if (p.section !== curSec) {
+curSec = p.section;
+html += `<div class="perm-section-title">${curSec}</div>`;
+}
+const isChecked = u.permissions && u.permissions.includes(p.key) ? 'checked' : '';
+html += `<div class="perm-item"><input type="checkbox" id="nup_${p.key}" value="${p.key}" ${isChecked}><label for="nup_${p.key}">${p.label}</label></div>`;
+});
+grid.innerHTML = html;    
+// Muda o botão de salvar
+document.getElementById('userFormModal').classList.add('active');
+
+// Substitui o botão de "Criar" por "Salvar Alterações" e adiciona botão de Nova Senha
+const footer = document.querySelector('#userFormModal .modal-footer');
+footer.innerHTML = `
+<button class="btn btn-light" onclick="cancelEditUser()">Cancelar</button>
+<button class="btn btn-warning" onclick="resetPassword('${userId}')" style="margin-right:auto;">🔑 Nova Senha</button>
+<button class="btn btn-primary" onclick="saveEditedUser()">Salvar Alterações</button>
+`;
+}
+
+function cancelEditUser() {
+    editingUserId = null;
+    document.getElementById('newUserEmail').disabled = false;
+    document.getElementById('newUserFullName').value = '';
+    document.getElementById('newUserRole').value = '';
+    closeModal('userFormModal');
+}
 function openNewUserForm(){
+editingUserId = null; // Reset modo edição
 document.getElementById('userFormTitle').textContent='Novo Usuário';
 document.getElementById('newUserEmail').value='';
+document.getElementById('newUserEmail').disabled = false;
 const grid=document.getElementById('newUserPerms');
 let html='';let curSec='';
+// Primeiro exibe as permissões de Visualização
+VIEW_PERMISSIONS.forEach(p=>{
+if(p.section!==curSec){curSec=p.section;html+=`<div class="perm-section-title">${curSec}</div>`;}
+html+=`<div class="perm-item"><input type="checkbox" id="nup_${p.key}" value="${p.key}" checked><label for="nup_${p.key}">${p.label}</label></div>`;
+});
+// Depois exibe as permissões de Edição e Administração
 EDITABLE_PERMISSIONS.forEach(p=>{
 if(p.section!==curSec){curSec=p.section;html+=`<div class="perm-section-title">${curSec}</div>`;}
 html+=`<div class="perm-item"><input type="checkbox" id="nup_${p.key}" value="${p.key}"><label for="nup_${p.key}">${p.label}</label></div>`;
 });
 grid.innerHTML=html;
+// Restaura o botão padrão de "Criar"
+const footer = document.querySelector('#userFormModal .modal-footer');
+footer.innerHTML = `<button class="btn btn-light" onclick="closeModal('userFormModal')">Cancelar</button><button class="btn btn-primary" onclick="createUser()">Criar usuário</button>`;
 document.getElementById('userFormModal').classList.add('active');
+}
+async function saveEditedUser() {
+    if (!requirePermission('manage_users', 'editar usuário')) return;
+    if (!editingUserId) return;
+    
+    const u = data.users.find(x => x.id === editingUserId);
+    if (!u) {
+        notify('Usuário não encontrado', 'error');
+        return;
+    }
+    
+    // Coleta as permissões marcadas
+const permissions = [];
+// Coleta permissões de visualização
+VIEW_PERMISSIONS.forEach(p => {
+const cb = document.getElementById('nup_' + p.key);
+if (cb && cb.checked) permissions.push(p.key);
+});
+// Coleta permissões de edição e administração
+EDITABLE_PERMISSIONS.forEach(p => {
+const cb = document.getElementById('nup_' + p.key);
+if (cb && cb.checked) permissions.push(p.key);
+});
+    
+
+// Atualiza o usuário
+const customFullName = document.getElementById('newUserFullName')?.value.trim();
+const customRole = document.getElementById('newUserRole')?.value.trim();
+if (customFullName) u.fullName = customFullName;
+if (customRole) u.role = customRole;
+u.permissions = permissions;
+u.updatedBy = currentUser.username;
+u.updatedAt = new Date().toISOString();
+    
+    await saveToServer();
+    closeModal('userFormModal');
+    showUserList();
+    notify('Usuário atualizado com sucesso!', 'success');
+    
+    editingUserId = null;
 }
 async function createUser(){
 if(!requirePermission('manage_users','criar usuário'))return;
 const email=document.getElementById('newUserEmail').value.trim();
 if(!email||!validateEmail(email)){notify('E-mail válido é obrigatório','error');return;}
 if(data.users.some(u=>u.username.trim().toLowerCase()===email.toLowerCase()||(u.email&&u.email.trim().toLowerCase()===email.toLowerCase()))){notify('Já existe um usuário com esse e-mail','error');return;}
-const permissions=[...VIEWER_PERMISSIONS];
+const permissions=[];
+// Coleta permissões de visualização (marcadas pelo admin)
+VIEW_PERMISSIONS.forEach(p=>{const cb=document.getElementById('nup_'+p.key);if(cb&&cb.checked)permissions.push(p.key);});
+// Coleta permissões de edição e administração
 EDITABLE_PERMISSIONS.forEach(p=>{const cb=document.getElementById('nup_'+p.key);if(cb&&cb.checked)permissions.push(p.key);});
 const username=email;
 const password=generatePassword();
 const userId='user_'+Date.now();
-const fullName=emailToName(email);
-data.users.push({id:userId,username,password,fullName,email:email,role:'Usuário',isDefault:false,permissions});
+const customFullName = document.getElementById('newUserFullName')?.value.trim();
+const customRole = document.getElementById('newUserRole')?.value.trim();
+const fullName = customFullName || emailToName(email);
+const role = customRole || 'Usuário';
+data.users.push({id:userId,username,password,fullName,email:email,role:role,isDefault:false,permissions});
 await saveToServer();
 closeModal('userFormModal');
 showUserList();
@@ -1291,7 +1650,7 @@ setSyncStatus('ok','Sincronizado');
 function setSyncStatus(s,t){const d=document.getElementById('syncDot');const x=document.getElementById('syncText');d.className='sync-dot';if(s==='syncing')d.classList.add('syncing');else if(s==='error')d.classList.add('error');x.textContent=t;}
 function updateSyncStatus(){setSyncStatus('ok','Conectado');}
 
-function renderAll(){renderCalendar();renderProjects();renderTrips();renderEmployees();renderInstruments();renderCheckouts();renderReport();updateTabWarnings();}
+function renderAll(){renderCalendar();renderProjects();renderTrips();renderEmployees();renderInstruments();renderCheckouts();renderReport();renderTasks();updateTabWarnings();}
 function updateTabWarnings(){
 const today=new Date().toISOString().split('T')[0];
 const conflicts=detectConflicts();
@@ -1302,6 +1661,9 @@ const expiredCalib=data.instruments.filter(i=>i.nextCalib&&i.nextCalib<today);
 const expiringCalib=data.instruments.filter(i=>i.nextCalib&&i.nextCalib>=today&&i.nextCalib<=addDays(today,90));
 const instIssues = [...expiredCalib, ...expiringCalib];
 setTabBadge('instruments', instIssues.length, instIssues);
+// Avisos de Pendências
+const taskWarnings = detectTaskWarnings();
+setTabBadge('tasks', taskWarnings.length, taskWarnings);
 }
 function setTabBadge(tab, count, items) {
 const badge = document.getElementById('warnBadge-' + tab);
@@ -1353,6 +1715,20 @@ html += `<div class="doc-item">
 <span><strong>${i.instId}</strong> - ${i.description} (${status}: ${i.nextCalib})</span>
 </div>`;
 });
+} else if (tab === 'tasks') {
+items.forEach(w => {
+const task = w.task;
+const typeLabel = task.type === 'demand' ? '📋 Demanda' : '💡 Melhoria';
+const reasonsHtml = w.reasons.map(r => {
+    const color = r.severity === 'error' ? '#dc3545' : '#f0ad4e';
+    return `<span style="color:${color};font-size:11px;">• ${r.text}</span>`;
+}).join('<br>');
+html += `<div class="doc-item" style="flex-direction:column;align-items:flex-start;cursor:pointer;" onclick="closeModal('dayModal');openTaskModal(null,'${task.id}')">
+<strong style="color:#002745;">${typeLabel}: ${task.op || task.description?.substring(0, 40) || '-'}</strong>
+<small>${task.client || task.project || '-'}</small>
+${reasonsHtml}
+</div>`;
+});
 }
 html += '</div>';
 }
@@ -1365,7 +1741,11 @@ function notify(msg,type='success'){const n=document.createElement('div');n.clas
 document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.add('active');updateTabWarnings();if(t.dataset.tab==='calendar')renderCalendar();if(t.dataset.tab==='projects')renderProjects();if(t.dataset.tab==='trips')renderTrips();if(t.dataset.tab==='employees')renderEmployees();if(t.dataset.tab==='instruments'){renderInstruments();renderCheckouts();}if(t.dataset.tab==='reports')renderReport();
 if(currentUser) loadFromServer();
 });});
-document.querySelectorAll('.sub-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.sub-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.sub-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('sub-'+t.dataset.sub).classList.add('active');});});
+
+
+
+
+document.querySelectorAll('.sub-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.sub-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.sub-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('sub-'+t.dataset.sub).classList.add('active');if(t.dataset.sub.startsWith('tasks-'))renderTaskWarningsSpoiler();});});
 function sortProjectsByOp(projects) {
     return projects.slice().sort((a, b) => {
         const numA = parseInt((a.op || '').replace(/\D/g, '')) || 0;
@@ -4216,19 +4596,29 @@ if(sc){
     await loadFromServer();
     
     // 3. Se o banco na nuvem estiver 100% vazio, cria o Admin padrão e salva na nuvem
-    if(!data.users || data.users.length === 0){
-        data.users = [{
-            id: 'admin_default',
-            username: 'michel.paulino@brunnschweiler.com.br',
-            password: 'Admin',
-            fullName: 'Michel Paulino',
-            email: 'michel.paulino@brunnschweiler.com.br',
-            role: 'Administrador',
-            isDefault: true,
-            permissions: ALL_PERMISSIONS.map(p => p.key)
-        }];
-        await saveToServer();
-    }
+if(!data.users || data.users.length === 0){
+data.users = [{
+id: 'admin_default',
+username: 'michel.paulino@brunnschweiler.com.br',
+password: 'Admin',
+fullName: 'Michel Paulino',
+email: 'michel.paulino@brunnschweiler.com.br',
+role: 'Administrador',
+isDefault: true,
+permissions: ALL_PERMISSIONS.map(p => p.key)
+}];
+await saveToServer();
+} else {
+// Migração: adiciona a nova permissão 'view_tasks' a todos os usuários existentes
+let migrated = false;
+data.users.forEach(u => {
+if (u.permissions && !u.permissions.includes('view_tasks')) {
+u.permissions.push('view_tasks');
+migrated = true;
+}
+});
+if (migrated) await saveToServer();
+}
     
     // 4. Loga o usuário se houver sessão salva
     if(s){ currentUser = JSON.parse(s); enterApp(); }
@@ -4250,6 +4640,606 @@ function printCalendarToPDF() {
     `;
     document.head.appendChild(tempStyle);
         window.print();
+}
+// ============================================================
+// MÓDULO: PENDÊNCIAS E MELHORIAS
+// ============================================================
+
+// ============================================================
+// MÓDULO: PENDÊNCIAS E MELHORIAS
+// ============================================================
+
+let editingTaskId = null;
+
+function ensureTasksData() {
+    if (!data.tasks) data.tasks = [];
+}
+
+// --- DETECÇÃO DE AVISOS ---
+function detectTaskWarnings() {
+    ensureTasksData();
+    const today = new Date().toISOString().split('T')[0];
+    const warnings = [];
+    
+    data.tasks.forEach(t => {
+        if (t.status === 'Concluído' || t.status === 'Cancelado') return;
+        
+        const reasons = [];
+        
+        // 1. Prazo vencido
+        if (t.deadline && t.deadline < today) {
+            const daysOverdue = Math.ceil((new Date(today) - new Date(t.deadline)) / (1000*60*60*24));
+            reasons.push({ type: 'deadline', text: `Prazo vencido há ${daysOverdue} dia(s)`, severity: 'error' });
+        }
+        
+        // 2. Sem atualização há mais tempo que a frequência
+        if (t.updatedAt && t.frequency) {
+            const updateDate = t.updatedAt.split('T')[0];
+            const nextCheckDate = addDays(updateDate, t.frequency);
+            if (today > nextCheckDate) {
+                const daysOverdue = Math.ceil((new Date(today) - new Date(nextCheckDate)) / (1000*60*60*24));
+                reasons.push({ type: 'update', text: `Sem atualização há ${daysOverdue} dia(s) (freq: ${t.frequency}d)`, severity: 'warning' });
+            }
+        }
+        
+        // 3. Com impedimentos
+        if (t.status === 'Com impedimentos') {
+            reasons.push({ type: 'blocked', text: 'Status: Com impedimentos', severity: 'warning' });
+        }
+        
+        if (reasons.length > 0) {
+            warnings.push({ task: t, reasons });
+        }
+    });
+    
+    return warnings;
+}
+
+// --- RENDERIZAR SPOILER DE AVISOS ---
+function renderTaskWarningsSpoiler() {
+    const container = document.getElementById('tasksWarningsContainer');
+    if (!container) return;
+    
+    const warnings = detectTaskWarnings();
+    
+    if (warnings.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    // Agrupa por tipo de pendência
+    const demandsWarnings = warnings.filter(w => w.task.type === 'demand');
+    const improvementsWarnings = warnings.filter(w => w.task.type === 'improvement');
+    
+    let html = `<div style="background:#fff3cd;border:1px solid #f0ad4e;border-radius:8px;padding:12px;margin-bottom:16px;">
+        <div onclick="toggleTasksWarnings()" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 8px 0;cursor:pointer;user-select:none;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:20px;">⚠️</span>
+                <strong style="color:#856404;font-size:14px;">Atenção: ${warnings.length} pendência(s) requer(em) ação</strong>
+            </div>
+            <span id="tasksWarningsArrow" style="font-size:20px;font-weight:700;color:#856404;transition:all 0.2s;">+</span>
+        </div>
+        <div id="tasksWarningsContent" style="display:none;padding-top:8px;">`;
+    
+    if (demandsWarnings.length > 0) {
+        html += `<div style="margin-bottom:12px;">
+            <strong style="color:#856404;font-size:13px;">📋 Demandas (${demandsWarnings.length})</strong>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">`;
+        demandsWarnings.forEach(w => {
+            const badge = w.task.priority <= 2 ? '<span class="badge badge-no" style="font-size:10px;">URGENTE</span>' : '';
+            const reasonsHtml = w.reasons.map(r => {
+                const color = r.severity === 'error' ? '#dc3545' : '#f0ad4e';
+                return `<span style="color:${color};font-size:11px;">• ${r.text}</span>`;
+            }).join('<br>');
+            html += `<div style="padding:8px;background:white;border-radius:4px;border-left:3px solid #f0ad4e;font-size:12px;cursor:pointer;" onclick="openTaskModal(null, '${w.task.id}')">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                    <strong style="color:#002745;">${w.task.op || w.task.description?.substring(0, 40) || '-'}</strong>
+                    ${badge}
+                    <span style="color:#6c757d;font-size:11px;">- ${w.task.client || w.task.project || '-'}</span>
+                </div>
+                ${reasonsHtml}
+            </div>`;
+        });
+        html += `</div></div>`;
+    }
+    
+    if (improvementsWarnings.length > 0) {
+        html += `<div style="margin-bottom:12px;">
+            <strong style="color:#856404;font-size:13px;">💡 Melhorias (${improvementsWarnings.length})</strong>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">`;
+        improvementsWarnings.forEach(w => {
+            const badge = w.task.priority <= 2 ? '<span class="badge badge-no" style="font-size:10px;">URGENTE</span>' : '';
+            const reasonsHtml = w.reasons.map(r => {
+                const color = r.severity === 'error' ? '#dc3545' : '#f0ad4e';
+                return `<span style="color:${color};font-size:11px;">• ${r.text}</span>`;
+            }).join('<br>');
+            html += `<div style="padding:8px;background:white;border-radius:4px;border-left:3px solid #6f42c1;font-size:12px;cursor:pointer;" onclick="openTaskModal(null, '${w.task.id}')">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                    <strong style="color:#002745;">${w.task.description?.substring(0, 40) || '-'}</strong>
+                    ${badge}
+                </div>
+                ${reasonsHtml}
+            </div>`;
+        });
+        html += `</div></div>`;
+    }
+    
+    html += `</div></div></div>`;
+    container.innerHTML = html;
+}
+
+function toggleTasksWarnings() {
+    const content = document.getElementById('tasksWarningsContent');
+    const arrow = document.getElementById('tasksWarningsArrow');
+    if (!content || !arrow) return;
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        arrow.textContent = '−';
+    } else {
+        content.style.display = 'none';
+        arrow.textContent = '+';
+    }
+}
+
+// --- RENDERIZAR TABELAS ---
+function renderTasks() {
+    ensureTasksData();
+    renderTaskTable('demand', 'tasksDemandsTable', 'filterTaskDemandStatus', 'filterTaskDemandPriority', 'filterTaskDemandSearch');
+    renderTaskTable('improvement', 'tasksImprovementsTable', 'filterTaskImprovStatus', 'filterTaskImprovPriority', 'filterTaskImprovSearch');
+    renderTaskWarningsSpoiler();
+}
+
+function renderTaskTable(type, tableId, statusFilterId, priorityFilterId, searchFilterId) {
+    const tbody = document.getElementById(tableId);
+    if (!tbody) return;
+    
+    const statusFilter = document.getElementById(statusFilterId)?.value || '';
+    const priorityFilter = document.getElementById(priorityFilterId)?.value || '';
+    const searchFilter = (document.getElementById(searchFilterId)?.value || '').toLowerCase().trim();
+    
+    let tasks = data.tasks.filter(t => t.type === type);
+    
+    if (statusFilter) tasks = tasks.filter(t => t.status === statusFilter);
+    if (priorityFilter) tasks = tasks.filter(t => String(t.priority) === priorityFilter);
+    if (searchFilter) {
+        tasks = tasks.filter(t => {
+            const haystack = [t.op, t.client, t.machine, t.location, t.project, t.description]
+                .filter(Boolean).join(' ').toLowerCase();
+            return haystack.includes(searchFilter);
+        });
+    }
+    
+    tasks.sort((a, b) => {
+        if (a.priority !== b.priority) return a.priority - b.priority;
+        return (a.position || 0) - (b.position || 0);
+    });
+    
+    const colSpan = type === 'improvement' ? 8 : 13;
+    
+    if (tasks.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state"><div class="empty-state-icon">📋</div>Nenhuma pendência encontrada</td></tr>`;
+        return;
+    }
+    
+    const today = new Date().toISOString().split('T')[0];
+    
+    tbody.innerHTML = tasks.map(t => {
+        let statusBadge = '';
+        if (t.status === 'Concluído') statusBadge = '<span class="badge badge-done">Concluído</span>';
+        else if (t.status === 'Em andamento') statusBadge = '<span class="badge badge-inprogress">Em andamento</span>';
+        else if (t.status === 'Com impedimentos') statusBadge = '<span class="badge badge-no">Impedimentos</span>';
+        else if (t.status === 'Cancelado') statusBadge = '<span class="badge badge-na">Cancelado</span>';
+        else statusBadge = '<span class="badge badge-pending">Não iniciado</span>';
+        
+        const priorityColors = ['#dc3545','#dc3545','#f0ad4e','#f0ad4e','#5bc0de','#6c757d','#6c757d'];
+        const priorityColor = priorityColors[t.priority] || '#6c757d';
+        const priorityBadge = `<span class="badge" style="background:${priorityColor}; color:white; font-weight:700;">${t.priority}</span>`;
+        
+        let deadlineInfo = t.deadline || '-';
+        if (t.deadline && t.status !== 'Concluído' && t.status !== 'Cancelado') {
+            if (t.deadline < today) {
+                deadlineInfo = `<span style="color:#dc3545; font-weight:700;">${t.deadline}</span><br><small style="color:#dc3545">⚠️ Atrasado</small>`;
+            } else {
+                const daysLeft = Math.ceil((new Date(t.deadline) - new Date(today)) / (1000*60*60*24));
+                if (daysLeft <= 7) {
+                    deadlineInfo = `<span style="color:#f0ad4e; font-weight:700;">${t.deadline}</span><br><small style="color:#f0ad4e">${daysLeft}d restantes</small>`;
+                }
+            }
+        }
+        
+        let startedInfo = '-';
+        if (t.status !== 'Não iniciado' && t.startDate) {
+            startedInfo = t.startDate;
+        } else if (t.status !== 'Não iniciado' && !t.startDate) {
+            startedInfo = '<span style="color:#f0ad4e;">Pendente</span>';
+        }
+        
+        let lastUpdateInfo = '-';
+        if (t.updatedAt) {
+            const updateDate = t.updatedAt.split('T')[0];
+            const freqDays = t.frequency || 7;
+            const nextCheckDate = addDays(updateDate, freqDays);
+            
+            if (today > nextCheckDate && t.status !== 'Concluído' && t.status !== 'Cancelado') {
+                const daysOverdue = Math.ceil((new Date(today) - new Date(nextCheckDate)) / (1000*60*60*24));
+                lastUpdateInfo = `<span style="color:#dc3545; font-weight:700;">${updateDate}</span><br><small style="color:#dc3545">⚠️ ${daysOverdue}d sem atualização</small>`;
+            } else {
+                lastUpdateInfo = updateDate;
+            }
+        }
+        
+        const responsibles = (t.responsibles || []).map(id => {
+            const emp = data.employees.find(e => e.id === id);
+            if (!emp) return null;
+            return `<span style="display:inline-block;padding:2px 6px;background:${emp.color};color:white;border-radius:8px;font-size:10px;margin:1px">${emp.name.split(' ')[0]}</span>`;
+        }).filter(Boolean).join('') || '-';
+        
+        const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
+        
+        if (type === 'improvement') {
+            return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
+                <td>${priorityBadge}</td>
+                <td title="${t.description || ''}">${desc}</td>
+                <td>${startedInfo}</td>
+                <td>${deadlineInfo}</td>
+                <td>${statusBadge}</td>
+                <td>${lastUpdateInfo}</td>
+                <td>${responsibles}</td>
+                <td>
+                    <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
+                </td>
+            </tr>`;
+        } else {
+            return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
+                <td>${priorityBadge}</td>
+                <td><strong>${t.op || '-'}</strong></td>
+                <td>${t.client || '-'}</td>
+                <td>${t.machine || '-'}</td>
+                <td>${t.location || '-'}</td>
+                <td>${t.project || '-'}</td>
+                <td title="${t.description || ''}">${desc}</td>
+                <td>${startedInfo}</td>
+                <td>${deadlineInfo}</td>
+                <td>${statusBadge}</td>
+                <td>${lastUpdateInfo}</td>
+                <td>${responsibles}</td>
+                <td>
+                    <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
+                </td>
+            </tr>`;
+        }
+    }).join('');
+}
+
+// ============================================================
+// DRAG AND DROP
+// ============================================================
+let draggedTaskId = null;
+
+function taskDragStart(ev) {
+    draggedTaskId = ev.currentTarget.dataset.taskId;
+    ev.currentTarget.style.opacity = '0.4';
+    ev.dataTransfer.effectAllowed = 'move';
+}
+
+function taskDragOver(ev) {
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = 'move';
+    ev.currentTarget.style.background = '#e8f4ff';
+}
+
+function taskDrop(ev) {
+    ev.preventDefault();
+    const targetId = ev.currentTarget.dataset.taskId;
+    ev.currentTarget.style.background = '';
+    
+    if (!draggedTaskId || draggedTaskId === targetId) return;
+    
+    const draggedTask = data.tasks.find(t => t.id === draggedTaskId);
+    const targetTask = data.tasks.find(t => t.id === targetId);
+    
+    if (!draggedTask || !targetTask) return;
+    
+    if (draggedTask.type !== targetTask.type) {
+        notify('Não é possível mover entre Demandas e Melhorias', 'warning');
+        return;
+    }
+    
+    draggedTask.priority = targetTask.priority;
+    draggedTask.position = (targetTask.position || 0) + 0.5;
+    
+    draggedTask.updatedBy = currentUser.username;
+    draggedTask.updatedAt = new Date().toISOString();
+    
+    if (!draggedTask.history) draggedTask.history = [];
+    draggedTask.history.push({
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        user: currentUser.username,
+        text: `Prioridade reordenada para ${draggedTask.priority} (drag & drop)`
+    });
+    
+    saveToServer();
+    renderTasks();
+    notify('Prioridade reordenada', 'success');
+}
+
+function taskDragEnd(ev) {
+    ev.currentTarget.style.opacity = '1';
+    document.querySelectorAll('tr[data-task-id]').forEach(row => row.style.background = '');
+    draggedTaskId = null;
+}
+
+// ============================================================
+// MODAL DE CRIAÇÃO / EDIÇÃO
+// ============================================================
+function openTaskModal(type, taskId) {
+    ensureTasksData();
+    editingTaskId = taskId || null;
+    
+    const titleEl = document.getElementById('taskModalTitle');
+    const historySection = document.getElementById('taskHistorySection');
+    const deleteBtn = document.getElementById('taskDeleteBtn');
+    const completeBtn = document.getElementById('taskCompleteBtn');
+    const startDateGroup = document.getElementById('taskStartDateGroup');
+    const completedDateGroup = document.getElementById('taskCompletedDateGroup');
+    const projectFields = document.querySelectorAll('.task-project-field');
+    
+    const respDiv = document.getElementById('taskResponsibles');
+    const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    respDiv.innerHTML = sortedEmployees.map(e => 
+        `<label style="display:flex;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px">
+            <input type="checkbox" value="${e.id}" class="task-resp-check">
+            <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>
+            ${e.name}${e.isOtherSector ? ' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>' : ''}
+        </label>`
+    ).join('');
+    
+    if (taskId) {
+        const task = data.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        
+        titleEl.textContent = `Editar: ${task.type === 'improvement' ? 'Melhoria' : 'Demanda'} - ${task.op || task.description?.substring(0, 30) || '-'}`;
+        document.getElementById('taskType').value = task.type;
+        document.getElementById('taskPriority').value = task.priority;
+        document.getElementById('taskOp').value = task.op || '';
+        document.getElementById('taskClient').value = task.client || '';
+        document.getElementById('taskMachine').value = task.machine || '';
+        document.getElementById('taskLocation').value = task.location || '';
+        document.getElementById('taskProject').value = task.project || '';
+        document.getElementById('taskDescription').value = task.description || '';
+        document.getElementById('taskRequestedDate').value = task.requestedDate || '';
+        document.getElementById('taskStartDate').value = task.startDate || '';
+        document.getElementById('taskDeadline').value = task.deadline || '';
+        document.getElementById('taskStatus').value = task.status || 'Não iniciado';
+        document.getElementById('taskFrequency').value = task.frequency || 7;
+        document.getElementById('taskCompletedDate').value = task.completedDate || '';
+        
+        (task.responsibles || []).forEach(id => {
+            const cb = respDiv.querySelector(`input[value="${id}"]`);
+            if (cb) cb.checked = true;
+        });
+        
+        if (task.type === 'improvement') {
+            projectFields.forEach(f => f.style.display = 'none');
+        } else {
+            projectFields.forEach(f => f.style.display = '');
+        }
+        
+        startDateGroup.style.display = (task.status === 'Não iniciado') ? 'none' : '';
+        completedDateGroup.style.display = (task.status === 'Concluído') ? '' : 'none';
+        completeBtn.style.display = (task.status !== 'Concluído' && task.status !== 'Cancelado' && hasPerm('edit_projects')) ? '' : 'none';
+        
+        historySection.style.display = 'block';
+        renderTaskHistory(task);
+        deleteBtn.style.display = hasPerm('edit_projects') ? '' : 'none';
+    } else {
+        titleEl.textContent = type === 'improvement' ? 'Nova Melhoria' : 'Nova Demanda';
+        document.getElementById('taskType').value = type || 'demand';
+        ['taskOp','taskClient','taskMachine','taskLocation','taskProject','taskDescription','taskRequestedDate','taskStartDate','taskDeadline','taskCompletedDate'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('taskPriority').value = '3';
+        document.getElementById('taskStatus').value = 'Não iniciado';
+        document.getElementById('taskFrequency').value = 7;
+        document.getElementById('taskNewUpdate').value = '';
+        document.querySelectorAll('.task-resp-check').forEach(c => c.checked = false);
+        
+        if (type === 'improvement') {
+            projectFields.forEach(f => f.style.display = 'none');
+        } else {
+            projectFields.forEach(f => f.style.display = '');
+        }
+        
+        startDateGroup.style.display = 'none';
+        completedDateGroup.style.display = 'none';
+        completeBtn.style.display = 'none';
+        
+        historySection.style.display = 'none';
+        deleteBtn.style.display = 'none';
+    }
+    
+    document.getElementById('taskStatus').onchange = function() {
+        const status = this.value;
+        startDateGroup.style.display = (status === 'Não iniciado') ? 'none' : '';
+        completedDateGroup.style.display = (status === 'Concluído') ? '' : 'none';
+        completeBtn.style.display = (status !== 'Concluído' && status !== 'Cancelado' && hasPerm('edit_projects')) ? '' : 'none';
+    };
+    
+    document.getElementById('taskType').onchange = function() {
+        const newType = this.value;
+        if (newType === 'improvement') {
+            projectFields.forEach(f => f.style.display = 'none');
+        } else {
+            projectFields.forEach(f => f.style.display = '');
+        }
+    };
+    
+    document.getElementById('taskModal').classList.add('active');
+}
+
+function renderTaskHistory(task) {
+    const list = document.getElementById('taskHistoryList');
+    const history = task.history || [];
+    
+    if (history.length === 0) {
+        list.innerHTML = '<div style="color:#6c757d; font-size:12px; padding:8px;">Nenhuma atualização registrada ainda.</div>';
+        return;
+    }
+    
+    const sorted = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
+    
+    list.innerHTML = sorted.map(h => {
+        const dateStr = new Date(h.date).toLocaleString('pt-BR');
+        const userName = emailToName(h.user);
+        return `<div style="padding:10px; background:#f8f9fa; border-radius:6px; border-left:3px solid #002745; margin-bottom:8px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <strong style="color:#002745;">${userName}</strong>
+                <small style="color:#6c757d;">${dateStr}</small>
+            </div>
+            <div style="color:#495057; white-space:pre-wrap;">${h.text}</div>
+        </div>`;
+    }).join('');
+}
+
+function addTaskUpdate() {
+    if (!editingTaskId) return;
+    const task = data.tasks.find(t => t.id === editingTaskId);
+    if (!task) return;
+    
+    const newText = document.getElementById('taskNewUpdate').value.trim();
+    if (!newText) {
+        notify('Digite uma atualização', 'warning');
+        return;
+    }
+    
+    if (!task.history) task.history = [];
+    task.history.push({
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        user: currentUser.username,
+        text: newText
+    });
+    
+    task.updatedBy = currentUser.username;
+    task.updatedAt = new Date().toISOString();
+    
+    document.getElementById('taskNewUpdate').value = '';
+    
+    saveToServer();
+    renderTaskHistory(task);
+    notify('Atualização registrada', 'success');
+}
+
+async function saveTask() {
+    if (!requirePermission('edit_projects', 'editar pendências')) return;
+    ensureTasksData();
+    
+    const responsibles = [...document.querySelectorAll('.task-resp-check:checked')].map(c => c.value);
+    
+    const task = {
+        id: editingTaskId || Date.now().toString(),
+        type: document.getElementById('taskType').value,
+        priority: parseInt(document.getElementById('taskPriority').value),
+        op: document.getElementById('taskOp').value,
+        client: document.getElementById('taskClient').value,
+        machine: document.getElementById('taskMachine').value,
+        location: document.getElementById('taskLocation').value,
+        project: document.getElementById('taskProject').value,
+        description: document.getElementById('taskDescription').value,
+        requestedDate: document.getElementById('taskRequestedDate').value,
+        startDate: document.getElementById('taskStartDate').value,
+        deadline: document.getElementById('taskDeadline').value,
+        status: document.getElementById('taskStatus').value,
+        completedDate: document.getElementById('taskCompletedDate').value || '',
+        frequency: parseInt(document.getElementById('taskFrequency').value) || 7,
+        responsibles: responsibles,
+        history: editingTaskId ? (data.tasks.find(t => t.id === editingTaskId)?.history || []) : []
+    };
+    
+    if (!task.description) {
+        notify('Descrição é obrigatória', 'error');
+        return;
+    }
+    
+    if (editingTaskId) {
+        const idx = data.tasks.findIndex(t => t.id === editingTaskId);
+        if (idx !== -1) {
+            task.createdBy = data.tasks[idx].createdBy;
+            task.createdAt = data.tasks[idx].createdAt;
+            task.position = data.tasks[idx].position || 0;
+        }
+        task.updatedBy = currentUser.username;
+        task.updatedAt = new Date().toISOString();
+        data.tasks[idx] = task;
+        
+        task.history.push({
+            id: Date.now().toString(),
+            date: new Date().toISOString(),
+            user: currentUser.username,
+            text: `✏️ Pendência editada (Status: ${task.status}, Prioridade: ${task.priority})`
+        });
+    } else {
+        task.createdBy = currentUser.username;
+        task.createdAt = new Date().toISOString();
+        task.updatedBy = currentUser.username;
+        task.updatedAt = new Date().toISOString();
+        task.position = data.tasks.filter(t => t.type === task.type).length;
+        task.history.push({
+            id: Date.now().toString(),
+            date: new Date().toISOString(),
+            user: currentUser.username,
+            text: '📌 Pendência criada'
+        });
+        data.tasks.push(task);
+    }
+    
+    await saveToServer();
+    closeModal('taskModal');
+    renderTasks();
+    notify(editingTaskId ? 'Pendência atualizada' : 'Pendência criada', 'success');
+}
+
+async function deleteTask() {
+    if (!editingTaskId) return;
+    if (!requirePermission('edit_projects', 'excluir pendências')) return;
+    if (!confirm('Excluir esta pendência? Esta ação não pode ser desfeita.')) return;
+    
+    data.tasks = data.tasks.filter(t => t.id !== editingTaskId);
+    await saveToServer();
+    closeModal('taskModal');
+    renderTasks();
+    notify('Pendência excluída', 'success');
+}
+
+async function completeTask() {
+    if (!editingTaskId) return;
+    if (!requirePermission('edit_projects', 'concluir pendência')) return;
+    
+    const task = data.tasks.find(t => t.id === editingTaskId);
+    if (!task) return;
+    
+    if (!confirm('Marcar esta pendência como concluída?')) return;
+    
+    const today = new Date().toISOString().split('T')[0];
+    
+    task.status = 'Concluído';
+    task.completedDate = today;
+    task.updatedBy = currentUser.username;
+    task.updatedAt = new Date().toISOString();
+    
+    if (!task.history) task.history = [];
+    task.history.push({
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        user: currentUser.username,
+        text: `✅ Pendência concluída em ${today}`
+    });
+    
+    await saveToServer();
+    closeModal('taskModal');
+    renderTasks();
+    notify('Pendência concluída!', 'success');
 }
 init();
 </script>
