@@ -688,12 +688,12 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
                 </div>
             </div>
         </div>
-        <div class="modal-footer">
-            <button class="btn btn-light" onclick="closeModal('taskModal')">Cancelar</button>
-            <button class="btn btn-danger action-edit-projects" id="taskDeleteBtn" onclick="deleteTask()" style="display:none;">Excluir</button>
-            <button class="btn btn-success action-edit-projects" id="taskCompleteBtn" onclick="completeTask()" style="display:none;">✓ Concluir</button>
-            <button class="btn btn-primary" onclick="saveTask()">Salvar</button>
-        </div>
+<div class="modal-footer">
+<button class="btn btn-light" onclick="closeModal('taskModal')">Fechar</button>
+<button class="btn btn-danger action-edit-projects" id="taskDeleteBtn" onclick="deleteTask()" style="display:none;">Excluir</button>
+<button class="btn btn-info action-edit-projects" id="taskEditBtn" onclick="enableTaskEditing()" style="display:none;">✎ Editar</button>
+<button class="btn btn-primary" id="taskSaveBtn" onclick="saveTask()" style="display:none;">Salvar Alterações</button>
+</div>
     </div>
 </div>
 <div class="modal-overlay" id="dayModal">
@@ -979,53 +979,6 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
         </div>
     </div>
 </div>    
-    <!-- SUB-ABA: MELHORIAS -->
-    <div class="sub-content" id="sub-tasks-improvements">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-            <h3 class="section-title" style="margin:0">Melhorias de Confiabilidade</h3>
-            <button class="btn btn-primary action-edit-projects" onclick="openTaskModal('improvement')">+ Nova Melhoria</button>
-        </div>
-        
-        <div class="filters">
-            <select id="filterTaskImprovStatus" onchange="renderTasks()">
-                <option value="">Todos os status</option>
-                <option value="Não iniciado">Não iniciado</option>
-                <option value="Em andamento">Em andamento</option>
-                <option value="Com impedimentos">Com impedimentos</option>
-                <option value="Concluído">Concluído</option>
-                <option value="Cancelado">Cancelado</option>
-            </select>
-            <select id="filterTaskImprovPriority" onchange="renderTasks()">
-                <option value="">Todas prioridades</option>
-                <option value="0">0 - Urgente</option>
-                <option value="1">1 - Muito Alta</option>
-                <option value="2">2 - Alta</option>
-                <option value="3">3 - Média</option>
-                <option value="4">4 - Normal</option>
-                <option value="5">5 - Baixa</option>
-                <option value="6">6 - Muito Baixa</option>
-            </select>
-            <input type="text" id="filterTaskImprovSearch" placeholder="🔍 Buscar..." oninput="renderTasks()" style="flex:1; min-width:200px;">
-        </div>
-        
-<div class="table-container">
-    <table>
-        <thead>
-            <tr>
-                <th style="width:60px;">Prior.</th>
-                <th>Descrição</th>
-                <th>Iniciado em</th>
-                <th>Prazo</th>
-                <th>Status</th>
-                <th>Última Atualização</th>
-                <th>Responsáveis</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
-        <tbody id="tasksImprovementsTable"></tbody>
-    </table>
-</div>
-    </div>
 
 <div class="tab-content" id="tab-reports">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
@@ -3028,7 +2981,7 @@ projSel.innerHTML=availableProjects.map(p=>`<option value="${p.id}">${p.op} - ${
 
 const empDiv=document.getElementById('tripEmployees');
 const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-empDiv.innerHTML=`<input type="text" id="tripEmpSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTripEmployees()"><div id="tripEmpList">${sortedEmployees.map(e=>`<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px"><input type="checkbox" value="${e.id}" class="trip-emp-check" onchange="checkTripConflicts()"><span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>${e.name}${e.isOtherSector?' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>':''}</label>`).join('')}</div>`||'<span style="color:#6c757d;font-size:12px">Cadastre colaboradores</span>';
+empDiv.innerHTML=`<input type="text" id="tripEmpSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTripEmployees()"><div id="tripEmpList">${sortedEmployees.map(e=>`<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px"><input type="checkbox" value="${e.id}" class="trip-emp-check" onchange="checkTripConflicts()"> <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span> ${e.name}${e.isOtherSector?' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>':''}</label>`).join('')}</div>`||'<span style="color:#6c757d;font-size:12px">Cadastre colaboradores</span>';
 
 if(id){const t=data.trips.find(x=>x.id===id);projSel.value=t.projectId;document.getElementById('tripStart').value=t.start;document.getElementById('tripEnd').value=t.end;document.getElementById('tripNotes').value=t.notes;document.getElementById('tripStatus').value=t.status;document.getElementById('tripPayment').value=t.paymentAtrelado||'Não';(t.employeeIds||[]).forEach(eid=>{const cb=empDiv.querySelector(`input[value="${eid}"]`);if(cb)cb.checked=true;});updateTripStages();setTimeout(()=>{if(t.stages)Object.keys(t.stages).forEach(key=>{const s=document.getElementById('tripStage_'+key);if(s)s.value=t.stages[key];});checkTripConflicts();},100);}else{['tripStart','tripEnd','tripNotes'].forEach(id=>document.getElementById(id).value='');document.getElementById('tripStatus').value='Em aberto';document.getElementById('tripPayment').value='Sim';document.querySelectorAll('.trip-emp-check').forEach(c=>c.checked=false);updateTripStages();}
 const dateUndefinedChk = document.getElementById('tripDateUndefined');
@@ -3045,17 +2998,18 @@ if (id) {
 toggleTripDateUndefined();
 document.getElementById('tripModal').classList.add('active');}
 function filterTripEmployees() {
-    const input = document.getElementById('tripEmpSearch');
-    const container = document.getElementById('tripEmpList');
-    if (!input || !container) return;
-    const filter = input.value.toLowerCase().trim();
-    container.querySelectorAll('label').forEach(label => {
-        if (label.textContent.toLowerCase().includes(filter)) {
-            label.style.display = 'flex';
-        } else {
-            label.style.display = 'none';
-        }
-    });
+const input = document.getElementById('tripEmpSearch');
+const container = document.getElementById('tripEmpList');
+if (!input || !container) return;
+const filter = input.value.toLowerCase().trim();
+container.querySelectorAll('label').forEach(label => {
+if (label.textContent.toLowerCase().includes(filter)) {
+label.style.display = 'block';
+label.style.width = '100%';
+} else {
+label.style.display = 'none';
+}
+});
 }
 // --- ATUALIZA ETAPAS DO PROJETO COM BASE NAS VIAGENS ---
 function updateProjectStagesFromTrips(projectId) {
@@ -5436,7 +5390,29 @@ const responsibles = (t.responsibles || []).map(id => {
         const desc = (t.description || '').substring(0, 50) + ((t.description || '').length > 50 ? '...' : '');
         
         if (type === 'improvement') {
- return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
+const completeBtnHtml = (t.status !== 'Concluído' && t.status !== 'Cancelado' && hasPerm('edit_projects')) 
+    ? `<button class="btn btn-success btn-sm" onclick="completeTaskFromTable('${t.id}')" style="margin-right:4px;">✓ Concluir</button>` 
+    : '';
+
+return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
+    <td>${priorityBadge}</td>
+    <td title="${t.description || ''}">${desc}</td>
+    <td>${startedInfo}</td>
+    <td>${deadlineInfo}</td>
+    <td>${statusBadge}</td>
+    <td>${lastUpdateInfo}</td>
+    <td>${responsibles}</td>
+    <td>
+        ${completeBtnHtml}
+        <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
+    </td>
+</tr>`;
+        } else {
+ const completeBtnHtml = (t.status !== 'Concluído' && t.status !== 'Cancelado' && hasPerm('edit_projects')) 
+    ? `<button class="btn btn-success btn-sm" onclick="completeTaskFromTable('${t.id}')" style="margin-right:4px;">✓ Concluir</button>` 
+    : '';
+
+return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
     <td>${priorityBadge}</td>
     <td><strong>${t.op || '-'}</strong></td>
     <td>${t.client || '-'}</td>
@@ -5449,27 +5425,10 @@ const responsibles = (t.responsibles || []).map(id => {
     <td>${lastUpdateInfo}</td>
     <td>${responsibles}</td>
     <td>
+        ${completeBtnHtml}
         <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
     </td>
 </tr>`;
-        } else {
-            return `<tr draggable="true" data-task-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondrop="taskDrop(event)" ondragend="taskDragEnd(event)" style="cursor:grab;">
-                <td>${priorityBadge}</td>
-                <td><strong>${t.op || '-'}</strong></td>
-                <td>${t.client || '-'}</td>
-                <td>${t.machine || '-'}</td>
-                <td>${t.location || '-'}</td>
-                <td>${t.project || '-'}</td>
-                <td title="${t.description || ''}">${desc}</td>
-                <td>${startedInfo}</td>
-                <td>${deadlineInfo}</td>
-                <td>${statusBadge}</td>
-                <td>${lastUpdateInfo}</td>
-                <td>${responsibles}</td>
-                <td>
-                    <button class="btn btn-info btn-sm" onclick="openTaskModal(null, '${t.id}')">Detalhes</button>
-                </td>
-            </tr>`;
         }
     }).join('');
 }
@@ -5543,29 +5502,33 @@ function openTaskModal(type, taskId) {
     const titleEl = document.getElementById('taskModalTitle');
     const historySection = document.getElementById('taskHistorySection');
     const deleteBtn = document.getElementById('taskDeleteBtn');
-    const completeBtn = document.getElementById('taskCompleteBtn');
+    const editBtn = document.getElementById('taskEditBtn');
+    const saveBtn = document.getElementById('taskSaveBtn');
     const startDateGroup = document.getElementById('taskStartDateGroup');
     const completedDateGroup = document.getElementById('taskCompletedDateGroup');
     const projectFields = document.querySelectorAll('.task-project-field');
+    const respDiv = document.getElementById('taskResponsibles');
     
-const respDiv = document.getElementById('taskResponsibles');
-const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-respDiv.innerHTML = `<input type="text" id="taskRespSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTaskResponsibles()"><div id="taskRespList">${sortedEmployees.map(e => 
-    `<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px">
-        <input type="checkbox" value="${e.id}" class="task-resp-check">
-        <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>
-        ${e.name}${e.isOtherSector ? ' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>' : ''}
-    </label>`
-).join('')}</div>`;
+    // Preenche responsáveis
+    if (respDiv) {
+        const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        respDiv.innerHTML = `<input type="text" id="taskRespSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTaskResponsibles()"><div id="taskRespList" style="width: 100%">${sortedEmployees.map(e => 
+            `<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px">
+                <input type="checkbox" value="${e.id}" class="task-resp-check">
+                <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span>
+                ${e.name}${e.isOtherSector ? ' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>' : ''}
+            </label>`
+        ).join('')}</div>`;
+    }
     
-if (taskId) {
-    // MODO EDIÇÃO
-    const task = data.tasks.find(t => t.id === taskId);
-    if (!task) return;
-    
-    titleEl.textContent = `Editar: ${task.type === 'improvement' ? 'Melhoria' : 'Demanda'} - ${task.op || task.description?.substring(0, 30) || '-'}`;
-    document.getElementById('taskType').value = task.type;
-    document.getElementById('taskTypeGroup').style.display = 'none'; // Oculta o campo no modo edição também
+    if (taskId) {
+        // MODO EDIÇÃO (visualização inicial)
+        const task = data.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        
+        titleEl.textContent = `Editar: ${task.type === 'improvement' ? 'Melhoria' : 'Demanda'} - ${task.op || task.description?.substring(0, 30) || '-'}`;
+        document.getElementById('taskType').value = task.type;
+        document.getElementById('taskTypeGroup').style.display = 'none';
         document.getElementById('taskPriority').value = task.priority;
         document.getElementById('taskOp').value = task.op || '';
         document.getElementById('taskClient').value = task.client || '';
@@ -5592,24 +5555,30 @@ if (taskId) {
         
         startDateGroup.style.display = (task.status === 'Não iniciado') ? 'none' : '';
         completedDateGroup.style.display = (task.status === 'Concluído') ? '' : 'none';
-        completeBtn.style.display = (task.status !== 'Concluído' && task.status !== 'Cancelado' && hasPerm('edit_projects')) ? '' : 'none';
+        
+        // GERENCIAR BOTÕES - MODO VISUALIZAÇÃO
+        deleteBtn.style.display = hasPerm('edit_projects') ? '' : 'none';
+        editBtn.style.display = hasPerm('edit_projects') ? '' : 'none';
+        saveBtn.style.display = 'none'; // Esconde o botão Salvar no modo visualização
+        
+        // DESABILITAR CAMPOS NO MODO VISUALIZAÇÃO
+        setTaskFieldsDisabled(true);
         
         historySection.style.display = 'block';
         renderTaskHistory(task);
-        deleteBtn.style.display = hasPerm('edit_projects') ? '' : 'none';
-} else {
-    // MODO CRIAÇÃO
-    titleEl.textContent = type === 'improvement' ? 'Nova Melhoria' : 'Nova Demanda';
-    document.getElementById('taskType').value = type || 'demand';
-    document.getElementById('taskTypeGroup').style.display = 'none'; // Oculta o campo no modo criação
-    ['taskOp','taskClient','taskMachine','taskLocation','taskDescription','taskRequestedDate','taskStartDate','taskDeadline','taskCompletedDate'].forEach(id => {
-        document.getElementById(id).value = '';
-    });
-    document.getElementById('taskPriority').value = '3';
-    document.getElementById('taskStatus').value = 'Não iniciado';
-    document.getElementById('taskFrequency').value = 7;
-    document.getElementById('taskNewUpdate').value = '';
-    document.querySelectorAll('.task-resp-check').forEach(c => c.checked = false);
+    } else {
+        // MODO CRIAÇÃO
+        titleEl.textContent = type === 'improvement' ? 'Nova Melhoria' : 'Nova Demanda';
+        document.getElementById('taskType').value = type || 'demand';
+        document.getElementById('taskTypeGroup').style.display = 'none';
+        ['taskOp','taskClient','taskMachine','taskLocation','taskDescription','taskRequestedDate','taskStartDate','taskDeadline','taskCompletedDate'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('taskPriority').value = '3';
+        document.getElementById('taskStatus').value = 'Não iniciado';
+        document.getElementById('taskFrequency').value = 7;
+        document.getElementById('taskNewUpdate').value = '';
+        document.querySelectorAll('.task-resp-check').forEach(c => c.checked = false);
         
         if (type === 'improvement') {
             projectFields.forEach(f => f.style.display = 'none');
@@ -5619,17 +5588,23 @@ if (taskId) {
         
         startDateGroup.style.display = 'none';
         completedDateGroup.style.display = 'none';
-        completeBtn.style.display = 'none';
+        
+        // GERENCIAR BOTÕES - MODO CRIAÇÃO
+        deleteBtn.style.display = 'none';
+        editBtn.style.display = 'none';
+        saveBtn.style.display = ''; // Mostra o botão Salvar no modo criação
+        saveBtn.textContent = 'Salvar';
+        
+        // HABILITAR CAMPOS NO MODO CRIAÇÃO
+        setTaskFieldsDisabled(false);
         
         historySection.style.display = 'none';
-        deleteBtn.style.display = 'none';
     }
     
     document.getElementById('taskStatus').onchange = function() {
         const status = this.value;
         startDateGroup.style.display = (status === 'Não iniciado') ? 'none' : '';
         completedDateGroup.style.display = (status === 'Concluído') ? '' : 'none';
-        completeBtn.style.display = (status !== 'Concluído' && status !== 'Cancelado' && hasPerm('edit_projects')) ? '' : 'none';
     };
     
     document.getElementById('taskType').onchange = function() {
@@ -5643,6 +5618,85 @@ if (taskId) {
     
     document.getElementById('taskModal').classList.add('active');
 }
+// Desativa/ativa todos os campos do modal
+function setTaskFieldsDisabled(disabled) {
+    const fields = [
+        'taskPriority', 'taskOp', 'taskClient', 'taskMachine', 
+        'taskLocation', 'taskDescription', 'taskRequestedDate', 
+        'taskStartDate', 'taskDeadline', 'taskStatus', 'taskFrequency'
+    ];
+    
+    fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+    });
+    
+    // Desativa checkboxes de responsáveis
+    document.querySelectorAll('.task-resp-check').forEach(cb => {
+        cb.disabled = disabled;
+    });
+    
+    // Ajusta visual
+    const respDiv = document.getElementById('taskResponsibles');
+    if (respDiv) {
+        respDiv.style.opacity = disabled ? '0.7' : '1';
+        respDiv.style.pointerEvents = disabled ? 'none' : 'auto';
+    }
+}
+// Ativa modo de edição
+function enableTaskEditing() {
+    setTaskFieldsDisabled(false);
+    
+    // Troca botões
+    document.getElementById('taskEditBtn').style.display = 'none';
+    document.getElementById('taskSaveBtn').style.display = '';
+    document.getElementById('taskSaveBtn').textContent = 'Salvar Alterações';
+    
+    notify('Modo de edição ativado', 'info');
+}
+// Edita uma atualização do histórico
+function editTaskUpdate(updateId) {
+    const task = data.tasks.find(t => t.id === editingTaskId);
+    if (!task || !task.history) return;
+    
+    const update = task.history.find(h => h.id === updateId);
+    if (!update) return;
+    
+    const newText = prompt('Editar atualização:', update.text);
+    if (newText === null) return; // Cancelou
+    if (!newText.trim()) {
+        notify('Texto não pode estar vazio', 'warning');
+        return;
+    }
+    
+    update.text = newText.trim();
+    update.editedAt = new Date().toISOString();
+    update.editedBy = currentUser.username;
+    
+    task.updatedBy = currentUser.username;
+    task.updatedAt = new Date().toISOString();
+    
+    saveToServer();
+    renderTaskHistory(task);
+    notify('Atualização editada', 'success');
+}
+
+// Exclui uma atualização do histórico
+function deleteTaskUpdate(updateId) {
+    const task = data.tasks.find(t => t.id === editingTaskId);
+    if (!task || !task.history) return;
+    
+    if (!confirm('Excluir esta atualização? Esta ação não pode ser desfeita.')) return;
+    
+    task.history = task.history.filter(h => h.id !== updateId);
+    
+    task.updatedBy = currentUser.username;
+    task.updatedAt = new Date().toISOString();
+    
+    saveToServer();
+    renderTaskHistory(task);
+    notify('Atualização excluída', 'success');
+}
 function filterTaskResponsibles() {
     const input = document.getElementById('taskRespSearch');
     const container = document.getElementById('taskRespList');
@@ -5650,7 +5704,8 @@ function filterTaskResponsibles() {
     const filter = input.value.toLowerCase().trim();
     container.querySelectorAll('label').forEach(label => {
         if (label.textContent.toLowerCase().includes(filter)) {
-            label.style.display = 'flex';
+            label.style.display = 'inline-block';
+            label.style.width = '100%';
         } else {
             label.style.display = 'none';
         }
@@ -5665,17 +5720,40 @@ function renderTaskHistory(task) {
         return;
     }
     
+    // Ordena do mais recente para o mais antigo
     const sorted = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
     
     list.innerHTML = sorted.map(h => {
         const dateStr = new Date(h.date).toLocaleString('pt-BR');
         const userName = emailToName(h.user);
+        
+        // Verifica se foi editado
+        let editedInfo = '';
+        if (h.editedAt) {
+            const editedDateStr = new Date(h.editedAt).toLocaleString('pt-BR');
+            const editedUserName = emailToName(h.editedBy);
+            editedInfo = `<div style="font-size:10px; color:#f0ad4e; margin-top:4px; font-style:italic;">✎ Editado por ${editedUserName} em ${editedDateStr}</div>`;
+        }
+        
+        // Botões de editar/excluir (só aparece se o usuário tem permissão)
+        let actionBtns = '';
+        if (hasPerm('edit_projects')) {
+            actionBtns = `
+                <div style="display:flex; gap:4px; margin-top:6px;">
+                    <button class="btn btn-info btn-sm" onclick="editTaskUpdate('${h.id}')" style="padding:2px 6px; font-size:10px;">✎ Editar</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteTaskUpdate('${h.id}')" style="padding:2px 6px; font-size:10px;">🗑 Excluir</button>
+                </div>
+            `;
+        }
+        
         return `<div style="padding:10px; background:#f8f9fa; border-radius:6px; border-left:3px solid #002745; margin-bottom:8px; font-size:12px;">
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                 <strong style="color:#002745;">${userName}</strong>
                 <small style="color:#6c757d;">${dateStr}</small>
             </div>
             <div style="color:#495057; white-space:pre-wrap;">${h.text}</div>
+            ${editedInfo}
+            ${actionBtns}
         </div>`;
     }).join('');
 }
@@ -5815,6 +5893,33 @@ async function completeTask() {
     
     await saveToServer();
     closeModal('taskModal');
+    renderTasks();
+    notify('Pendência concluída!', 'success');
+}
+async function completeTaskFromTable(taskId) {
+    if (!requirePermission('edit_projects', 'concluir pendência')) return;
+    
+    const task = data.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
+    if (!confirm(`Marcar "${task.op || task.description?.substring(0, 30) || 'esta pendência'}" como concluída?`)) return;
+    
+    const today = new Date().toISOString().split('T')[0];
+    
+    task.status = 'Concluído';
+    task.completedDate = today;
+    task.updatedBy = currentUser.username;
+    task.updatedAt = new Date().toISOString();
+    
+    if (!task.history) task.history = [];
+    task.history.push({
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        user: currentUser.username,
+        text: `✅ Pendência concluída em ${today}`
+    });
+    
+    await saveToServer();
     renderTasks();
     notify('Pendência concluída!', 'success');
 }
