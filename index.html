@@ -2728,7 +2728,59 @@ const proj={id:editingId||Date.now().toString(),op:document.getElementById('proj
 function editProject(id){openProjectModal(id);}
 async function deleteProject(id){if(!requirePermission('edit_projects','excluir projetos'))return;if(!confirm('Excluir projeto e viagens?'))return;data.projects=data.projects.filter(p=>p.id!==id);data.trips=data.trips.filter(t=>t.projectId!==id);await saveToServer();renderAll();notify('Excluído');}
 function getRequiredStages(project){return STAGE_KEYS.filter(s=>project[s]==='NECESSARIO'||project[s]==='FUTURO'||project[s]==='PARCIAL').map(s=>({key:s,label:STAGE_LABELS[s],required:project[s]}));}
-function updateTripStages(){const projId=document.getElementById('tripProject').value;const c=document.getElementById('tripStagesContainer');if(!projId){c.innerHTML='<div style="color:#6c757d;font-size:12px">Selecione um projeto</div>';return;}const proj=data.projects.find(p=>p.id===projId);if(!proj)return;const req=getRequiredStages(proj);if(req.length===0){c.innerHTML='<div style="color:#6c757d;font-size:12px">Nenhuma etapa necessária</div>';return;}c.innerHTML=req.map(s=>`<div class="stage-item"><label>${s.label} ${s.required==='FUTURO'?'(Futuro)':s.required==='PARCIAL'?'(Parcial)':''}</label><select id="tripStage_${s.key}">${STAGE_OPTIONS.map(o=>`<option value="${o.value}">${o.label}</option>`).join('')}</select></div>`).join('');}
+function updateTripStages(tripId) {
+    const projId = document.getElementById('tripProject').value;
+    const c = document.getElementById('tripStagesContainer');
+    if (!projId) {
+        c.innerHTML = '<div style="color:#6c757d;font-size:12px">Selecione um projeto</div>';
+        return;
+    }
+    const proj = data.projects.find(p => p.id === projId);
+    if (!proj) return;
+    
+    // Se estiver EDITANDO uma viagem existente, mostra TODAS as etapas que foram salvas
+    let stagesToShow = [];
+    if (tripId) {
+        const trip = data.trips.find(t => t.id === tripId);
+        if (trip && trip.stages) {
+            // Mostra todas as etapas que já foram registradas na viagem
+            stagesToShow = STAGE_KEYS
+                .filter(k => trip.stages[k] !== undefined)
+                .map(k => ({
+                    key: k,
+                    label: STAGE_LABELS[k],
+                    required: proj[k] || 'NECESSARIO',
+                    currentValue: trip.stages[k]
+                }));
+        }
+    }
+    
+    // Se não houver etapas salvas (viagem nova), mostra apenas as necessárias do projeto
+    if (stagesToShow.length === 0) {
+        const req = getRequiredStages(proj);
+        stagesToShow = req.map(s => ({
+            key: s.key,
+            label: s.label,
+            required: s.required,
+            currentValue: null
+        }));
+    }
+    
+    if (stagesToShow.length === 0) {
+        c.innerHTML = '<div style="color:#6c757d;font-size:12px">Nenhuma etapa necessária</div>';
+        return;
+    }
+    
+    c.innerHTML = stagesToShow.map(s => {
+        const selectedValue = s.currentValue || 'NA';
+        return `<div class="stage-item">
+            <label>${s.label} ${s.required === 'FUTURO' ? '(Futuro)' : s.required === 'PARCIAL' ? '(Parcial)' : ''}</label>
+            <select id="tripStage_${s.key}">
+                ${STAGE_OPTIONS.map(o => `<option value="${o.value}" ${o.value === selectedValue ? 'selected' : ''}>${o.label}</option>`).join('')}
+            </select>
+        </div>`;
+    }).join('');
+}
 function toggleTripDateUndefined() {
   const chk = document.getElementById('tripDateUndefined');
   const startInput = document.getElementById('tripStart');
@@ -2983,7 +3035,47 @@ const empDiv=document.getElementById('tripEmployees');
 const sortedEmployees = data.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 empDiv.innerHTML=`<input type="text" id="tripEmpSearch" class="checkbox-search-input" placeholder="🔍 Buscar colaborador..." oninput="filterTripEmployees()"><div id="tripEmpList">${sortedEmployees.map(e=>`<label style="display:inline-block;width:100%;align-items:center;gap:4px;padding:4px 8px;background:white;border:1px solid #e9ecef;border-radius:4px;cursor:pointer;font-size:12px;margin-bottom:2px"><input type="checkbox" value="${e.id}" class="trip-emp-check" onchange="checkTripConflicts()"> <span style="width:12px;height:12px;border-radius:50%;background:${e.color};display:inline-block"></span> ${e.name}${e.isOtherSector?' <span style="color:#6c757d;font-size:10px">('+e.sector+')</span>':''}</label>`).join('')}</div>`||'<span style="color:#6c757d;font-size:12px">Cadastre colaboradores</span>';
 
-if(id){const t=data.trips.find(x=>x.id===id);projSel.value=t.projectId;document.getElementById('tripStart').value=t.start;document.getElementById('tripEnd').value=t.end;document.getElementById('tripNotes').value=t.notes;document.getElementById('tripStatus').value=t.status;document.getElementById('tripPayment').value=t.paymentAtrelado||'Não';(t.employeeIds||[]).forEach(eid=>{const cb=empDiv.querySelector(`input[value="${eid}"]`);if(cb)cb.checked=true;});updateTripStages();setTimeout(()=>{if(t.stages)Object.keys(t.stages).forEach(key=>{const s=document.getElementById('tripStage_'+key);if(s)s.value=t.stages[key];});checkTripConflicts();},100);}else{['tripStart','tripEnd','tripNotes'].forEach(id=>document.getElementById(id).value='');document.getElementById('tripStatus').value='Em aberto';document.getElementById('tripPayment').value='Sim';document.querySelectorAll('.trip-emp-check').forEach(c=>c.checked=false);updateTripStages();}
+
+
+
+if(id){
+  const t=data.trips.find(x=>x.id===id);
+  projSel.value=t.projectId;
+  document.getElementById('tripStart').value=t.start;
+  document.getElementById('tripEnd').value=t.end;
+  document.getElementById('tripNotes').value=t.notes;
+  document.getElementById('tripStatus').value=t.status;
+  document.getElementById('tripPayment').value=t.paymentAtrelado||'Não';
+  (t.employeeIds||[]).forEach(eid=>{
+    const cb=empDiv.querySelector(`input[value="${eid}"]`);
+    if(cb)cb.checked=true;
+  });
+  
+  // Mostra apenas as etapas que foram registradas nesta viagem específica
+  const stagesContainer = document.getElementById('tripStagesContainer');
+  if (t.stages && Object.keys(t.stages).length > 0) {
+    const proj = data.projects.find(p => p.id === t.projectId);
+    stagesContainer.innerHTML = Object.keys(t.stages)
+      .filter(key => t.stages[key] && t.stages[key] !== 'NA')
+      .map(key => {
+        const label = STAGE_LABELS[key] || key;
+        const currentValue = t.stages[key];
+        return `<div class="stage-item">
+          <label>${label}</label>
+          <select id="tripStage_${key}">
+            ${STAGE_OPTIONS.map(o => `<option value="${o.value}" ${o.value === currentValue ? 'selected' : ''}>${o.label}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+  } else {
+    stagesContainer.innerHTML = '<div style="color:#6c757d;font-size:12px">Nenhuma etapa registrada nesta viagem</div>';
+  }
+  
+  setTimeout(()=>{
+    checkTripConflicts();
+  },100);
+}
+else{['tripStart','tripEnd','tripNotes'].forEach(id=>document.getElementById(id).value='');document.getElementById('tripStatus').value='Em aberto';document.getElementById('tripPayment').value='Sim';document.querySelectorAll('.trip-emp-check').forEach(c=>c.checked=false);updateTripStages();}
 const dateUndefinedChk = document.getElementById('tripDateUndefined');
 if (id) {
   const t = data.trips.find(x => x.id === id);
@@ -3174,6 +3266,34 @@ editBtn.style.display=hasPerm('edit_trips')?'':'none';
 cancelBtn.onclick=()=>markTripCancelled(id);
 completeBtn.onclick=()=>openTripCompleteModal(id);
 editBtn.onclick=()=>{closeModal('tripDetailModal');openTripModal(id);};
+
+// Botão para editar conclusão (aparece apenas se a viagem estiver concluída)
+let editCompletionBtn = document.getElementById('tripDetailEditCompletionBtn');
+if (!editCompletionBtn) {
+    editCompletionBtn = document.createElement('button');
+    editCompletionBtn.id = 'tripDetailEditCompletionBtn';
+    editCompletionBtn.className = 'btn btn-warning action-edit-trips';
+    editCompletionBtn.textContent = '✎ Editar Conclusão';
+    editCompletionBtn.style.cssText = 'flex-wrap:wrap;gap:8px';
+    editBtn.parentElement.appendChild(editCompletionBtn);
+}
+
+// Mostra o botão apenas se: viagem concluída E (usuário tem permissão OU foi quem concluiu)
+const canEditCompletion = t.status === 'Concluída' && (
+    hasPerm('edit_trips') || 
+    t.completedBy === currentUser.username
+);
+editCompletionBtn.style.display = canEditCompletion ? '' : 'none';
+editCompletionBtn.onclick = () => {
+    closeModal('tripDetailModal');
+    openTripCompleteModal(id, true); // true = modo edição
+};
+cancelBtn.style.display=(hasPerm('edit_trips')&&!isFinal)?'':'none';
+completeBtn.style.display=(hasPerm('edit_trips')&&!isFinal)?'':'none';
+editBtn.style.display=hasPerm('edit_trips')?'':'none';
+cancelBtn.onclick=()=>markTripCancelled(id);
+completeBtn.onclick=()=>openTripCompleteModal(id);
+editBtn.onclick=()=>{closeModal('tripDetailModal');openTripModal(id);};
 document.getElementById('tripDetailModal').classList.add('active');
 }
 async function markTripCancelled(id){
@@ -3219,76 +3339,91 @@ window.open(`mailto:${checkoutEmailTo}?cc=${encodeURIComponent(checkoutEmailCc)}
 
 
 
-function openTripCompleteModal(id){
-if(!requirePermission('edit_trips','concluir viagem'))return;
-tripDetailCurrentId=id;
-const t=data.trips.find(x=>x.id===id);
-
-// Proteção contra elementos nulos (evita travamento se o HTML estiver em cache)
-const startEl = document.getElementById('tripCompleteStart');
-const endEl = document.getElementById('tripCompleteEnd');
-const reportNumEl = document.getElementById('tripReportNumber');
-const reportNAEl = document.getElementById('tripReportNA');
-const vehicleInfoEl = document.getElementById('tripVehicleInfo');
-const vehicleNAEl = document.getElementById('tripVehicleNA');
-const notesEl = document.getElementById('tripCompleteNotes');
-const totalPreviewEl = document.getElementById('tripExpensesTotalPreview');
-const costEl = document.getElementById('tripCompleteCost');
-
-if(startEl) startEl.value = t?.start || new Date().toISOString().split('T')[0];
-if(endEl) endEl.value = t?.end || t?.start || new Date().toISOString().split('T')[0];
-if(reportNumEl) reportNumEl.value = t?.reportNumber === 'N/A' ? '' : (t?.reportNumber || '');
-if(reportNAEl) { 
-    reportNAEl.checked = t?.reportNumber === 'N/A'; 
-    if(typeof toggleTripReportNA === 'function') toggleTripReportNA(); 
-}
-if(vehicleInfoEl) vehicleInfoEl.value = t?.vehicleInfo === 'N/A' ? '' : (t?.vehicleInfo || '');
-if(vehicleNAEl) { 
-    vehicleNAEl.checked = t?.vehicleInfo === 'N/A'; 
-    if(typeof toggleTripVehicleNA === 'function') toggleTripVehicleNA(); 
-}
-if(notesEl) notesEl.value = '';
-
-currentTripExpenses = t?.expenses ? JSON.parse(JSON.stringify(t.expenses)) : [];
-const totalPreview = currentTripExpenses.length > 0 ?
-currentTripExpenses.reduce((s, e) => s + (e.currency === 'BRL' ? e.amount : (e.amount * (e.rate || 1))), 0).toFixed(2).replace('.', ',') : '0,00';
-
-if(totalPreviewEl) totalPreviewEl.textContent = totalPreview;
-if(costEl) costEl.value = totalPreview;
-// --- CARREGAR ETAPAS PREVISTAS NA VIAGEM (EXCLUINDO AS JÁ FEITAS) ---
+function openTripCompleteModal(id, editingMode = false) {
+    if (!editingMode && !requirePermission('edit_trips', 'concluir viagem')) return;
+    if (editingMode && !hasPerm('edit_trips') && data.trips.find(t => t.id === id)?.completedBy !== currentUser.username) {
+        notify('Você não tem permissão para editar esta conclusão', 'error');
+        return;
+    }
+    
+    tripDetailCurrentId = id;
+    const t = data.trips.find(x => x.id === id);
+    
+    // Proteção contra elementos nulos
+    const startEl = document.getElementById('tripCompleteStart');
+    const endEl = document.getElementById('tripCompleteEnd');
+    const reportNumEl = document.getElementById('tripReportNumber');
+    const reportNAEl = document.getElementById('tripReportNA');
+    const vehicleInfoEl = document.getElementById('tripVehicleInfo');
+    const vehicleNAEl = document.getElementById('tripVehicleNA');
+    const notesEl = document.getElementById('tripCompleteNotes');
+    const totalPreviewEl = document.getElementById('tripExpensesTotalPreview');
+    const costEl = document.getElementById('tripCompleteCost');
+    
+    if (startEl) startEl.value = t?.start || new Date().toISOString().split('T')[0];
+    if (endEl) endEl.value = t?.end || t?.start || new Date().toISOString().split('T')[0];
+    if (reportNumEl) reportNumEl.value = t?.reportNumber === 'N/A' ? '' : (t?.reportNumber || '');
+    if (reportNAEl) {
+        reportNAEl.checked = t?.reportNumber === 'N/A';
+        if (typeof toggleTripReportNA === 'function') toggleTripReportNA();
+    }
+    if (vehicleInfoEl) vehicleInfoEl.value = t?.vehicleInfo === 'N/A' ? '' : (t?.vehicleInfo || '');
+    if (vehicleNAEl) {
+        vehicleNAEl.checked = t?.vehicleInfo === 'N/A';
+        if (typeof toggleTripVehicleNA === 'function') toggleTripVehicleNA();
+    }
+    if (notesEl) notesEl.value = t?.completedNotes || '';
+    
+    currentTripExpenses = t?.expenses ? JSON.parse(JSON.stringify(t.expenses)) : [];
+    const totalPreview = currentTripExpenses.length > 0 ?
+        currentTripExpenses.reduce((s, e) => s + (e.currency === 'BRL' ? e.amount : (e.amount * (e.rate || 1))), 0).toFixed(2).replace('.', ',') : '0,00';
+    if (totalPreviewEl) totalPreviewEl.textContent = totalPreview;
+    if (costEl) costEl.value = totalPreview;
+    
+    // --- CARREGAR ETAPAS PREVISTAS NA VIAGEM ---
+    // --- CARREGAR TODAS AS ETAPAS REGISTRADAS NESTA VIAGEM ---
 const stagesList = document.getElementById('tripCompleteStagesList');
 const stagesGroup = document.getElementById('tripCompleteStagesGroup');
-
 if (t && t.stages) {
-    // Filtra apenas as etapas previstas que NÃO estão marcadas como 'FEITO' e não são 'NA'
-    const pendingStages = STAGE_KEYS.filter(k => t.stages[k] && t.stages[k] !== 'NA' && t.stages[k] !== 'FEITO');
-    
-    if (pendingStages.length > 0) {
-        stagesList.innerHTML = pendingStages.map(k => {
-            const label = STAGE_LABELS[k];
-            const currentVal = t.stages[k];
-            // Opções SEM "N/A" e SEM "FEITO" no select (pois o objetivo é atualizar o que falta)
-            return `<div style="padding:8px; background:#f8f9fa; border-radius:6px; border:1px solid #e9ecef;">
-                <label style="font-size:12px; font-weight:600; color:#002745; display:block; margin-bottom:4px;">${label}</label>
-                <select id="tripCompleteStage_${k}" style="width:100%; padding:4px; font-size:11px;">
-<option value="FEITO" ${currentVal==='FEITO'?'selected':''}>Realizado</option>
-<option value="PARCIAL" ${currentVal==='PARCIAL'?'selected':''}>Parcial</option>
-<option value="NAO_FEITO" ${currentVal==='NAO_FEITO'?'selected':''}>Não realizado</option>
-<option value="FUTURO" ${currentVal==='FUTURO'?'selected':''}>Futuro</option>
-                </select>
-            </div>`;
-        }).join('');
-        stagesGroup.style.display = 'block';
-    } else {
-        stagesGroup.style.display = 'none';
-    }
-} else {
+  // Mostra todas as etapas que foram registradas nesta viagem (independente do status)
+  const registeredStages = Object.keys(t.stages).filter(k => t.stages[k] && t.stages[k] !== 'NA');
+  if (registeredStages.length > 0) {
+    stagesList.innerHTML = registeredStages.map(k => {
+      const label = STAGE_LABELS[k] || k;
+      const currentVal = t.stages[k];
+      // Todas as opções disponíveis para permitir edição
+      return `<div style="padding:8px; background:#f8f9fa; border-radius:6px; border:1px solid #e9ecef;">
+        <label style="font-size:12px; font-weight:600; color:#002745; display:block; margin-bottom:4px;">${label}</label>
+        <select id="tripCompleteStage_${k}" style="width:100%; padding:4px; font-size:11px;">
+          <option value="FEITO" ${currentVal==='FEITO'?'selected':''}>Realizado</option>
+          <option value="PARCIAL" ${currentVal==='PARCIAL'?'selected':''}>Parcial</option>
+          <option value="NAO_FEITO" ${currentVal==='NAO_FEITO'?'selected':''}>Não realizado</option>
+          <option value="FUTURO" ${currentVal==='FUTURO'?'selected':''}>Futuro</option>
+        </select>
+      </div>`;
+    }).join('');
+    stagesGroup.style.display = 'block';
+  } else {
     stagesGroup.style.display = 'none';
+  }
+} else {
+  stagesGroup.style.display = 'none';
 }
-// ----------------------------------------------------------------------
-
-const modal = document.getElementById('tripCompleteModal');
-if(modal) modal.classList.add('active');
+    
+    // Atualiza o título e botão do modal conforme o modo
+    const modalTitle = document.querySelector('#tripCompleteModal .modal-title');
+    const confirmBtn = document.querySelector('#tripCompleteModal .modal-footer .btn-primary');
+    
+    if (editingMode) {
+        if (modalTitle) modalTitle.textContent = 'Editar Conclusão da Viagem';
+        if (confirmBtn) confirmBtn.textContent = 'Salvar Alterações';
+    } else {
+        if (modalTitle) modalTitle.textContent = 'Confirmar Conclusão da Viagem';
+        if (confirmBtn) confirmBtn.textContent = 'Confirmar';
+    }
+    
+    const modal = document.getElementById('tripCompleteModal');
+    if (modal) modal.classList.add('active');
 }
 function toggleTripReportNA() {
 const chk = document.getElementById('tripReportNA');
@@ -3321,17 +3456,33 @@ inp.style.cursor = '';
 }
 }
 async function confirmTripComplete(){
-if(!requirePermission('edit_trips','concluir viagem'))return;
-const id=tripDetailCurrentId;
-const idx=data.trips.findIndex(t=>t.id===id);
-if(idx===-1)return;
-if (!currentUser.isDefault) {
-const emp = data.employees.find(e => e.email === currentUser.username);
-if (!emp || !data.trips[idx].employeeIds.includes(emp.id)) {
-notify('Apenas o Admin ou os colaboradores designados para esta viagem podem concluí-la.', 'error');
-return;
-}
-}
+    const id = tripDetailCurrentId;
+    const idx = data.trips.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    
+    const isEditing = data.trips[idx].status === 'Concluída';
+    
+    // Verifica permissões: se não estiver editando, precisa de permissão para concluir
+    if (!isEditing && !requirePermission('edit_trips', 'concluir viagem')) return;
+    
+    // Se estiver editando, verifica se tem permissão OU se foi quem concluiu
+    if (isEditing) {
+        const canEdit = hasPerm('edit_trips') || 
+                       data.trips[idx].completedBy === currentUser.username;
+        if (!canEdit) {
+            notify('Você não tem permissão para editar esta conclusão', 'error');
+            return;
+        }
+    }
+    
+    // Validação original para nova conclusão
+    if (!isEditing && !currentUser.isDefault) {
+        const emp = data.employees.find(e => e.email === currentUser.username);
+        if (!emp || !data.trips[idx].employeeIds.includes(emp.id)) {
+            notify('Apenas o Admin ou os colaboradores designados para esta viagem podem concluí-la.', 'error');
+            return;
+        }
+    }
 const start=document.getElementById('tripCompleteStart').value;
 const end=document.getElementById('tripCompleteEnd').value; // Captura data de retorno
 if(!start){notify('Informe a data de ida','error');return;}
@@ -3369,19 +3520,30 @@ updateProjectStagesFromTrips(data.trips[idx].projectId);
 
 data.trips[idx].status='Concluída';
 data.trips[idx].completedStartDate=start;
-data.trips[idx].completedEndDate=end; // Salva data de retorno
+data.trips[idx].completedEndDate=end;
 data.trips[idx].cost=totalCost.toFixed(2).replace('.', ',');
 data.trips[idx].completedNotes=notes;
 data.trips[idx].reportNumber = reportNumber;
 data.trips[idx].vehicleInfo = vehicleInfo;
 data.trips[idx].expenses = expensesWithTotal;
+
+// Só atualiza completedBy/completedAt se for uma nova conclusão
+if (!isEditing) {
+    data.trips[idx].completedBy = currentUser.username;
+    data.trips[idx].completedAt = new Date().toISOString();
+}
+
 data.trips[idx].updatedBy = currentUser.username;
 data.trips[idx].updatedAt = new Date().toISOString();
 await saveToServer();
 const proj = data.projects.find(p => p.id === data.trips[idx].projectId);
 const emps = (data.trips[idx].employeeIds || []).map(eid => data.employees.find(e => e.id === eid)).filter(Boolean).map(e => e.name).join(', ');
-let expensesText = expensesWithTotal.map(e => `- ${e.category}: ${e.currency} ${e.amount} (Cotação: ${e.rate}) = R$ ${e.totalBRL}`).join(`\n`);
-const subject = encodeURIComponent(`Conclusão de Viagem - ${proj?.op || '-'} - ${proj?.client || '-'}`);
+let expensesText = expensesWithTotal.map(e => `- ${e.category}: ${e.currency} ${e.amount} (Cotação: ${e.rate}) = R$ ${e.totalBRL}`).join(`
+`);
+
+// Só envia e-mail se for uma nova conclusão (não edição)
+if (!isEditing) {
+    const subject = encodeURIComponent(`Conclusão de Viagem - ${proj?.op || '-'} - ${proj?.client || '-'}`);
 const body = encodeURIComponent(`Prezados,
 
 Informo que a seguinte viagem foi concluída:
@@ -3401,8 +3563,14 @@ Observações:
 ${notes || 'Nenhuma'}
 
 Atenciosamente.`);
-window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
-closeModal('tripCompleteModal');closeModal('tripDetailModal');currentTripExpenses = [];renderAll();notify('Viagem concluída');
+    window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
+}
+
+closeModal('tripCompleteModal');
+closeModal('tripDetailModal');
+currentTripExpenses = [];
+renderAll();
+notify(isEditing ? 'Conclusão atualizada' : 'Viagem concluída', 'success');
 }
 function openTripExpensesModal() {
 if (currentTripExpenses.length === 0) {
