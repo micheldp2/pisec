@@ -5637,18 +5637,9 @@ function taskDrop(ev) {
     
     draggedTask.priority = targetTask.priority;
     draggedTask.position = (targetTask.position || 0) + 0.5;
-    
     draggedTask.updatedBy = currentUser.username;
     draggedTask.updatedAt = new Date().toISOString();
-    
-    if (!draggedTask.history) draggedTask.history = [];
-    draggedTask.history.push({
-        id: Date.now().toString(),
-        date: new Date().toISOString(),
-        user: currentUser.username,
-        text: `Prioridade reordenada para ${draggedTask.priority} (drag & drop)`
-    });
-    
+
     saveToServer();
     renderTasks();
     notify('Prioridade reordenada', 'success');
