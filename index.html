@@ -3543,7 +3543,7 @@ let expensesText = expensesWithTotal.map(e => `- ${e.category}: ${e.currency} ${
 
 // Só envia e-mail se for uma nova conclusão (não edição)
 if (!isEditing) {
-    const subject = encodeURIComponent(`Conclusão de Viagem - ${proj?.op || '-'} - ${proj?.client || '-'}`);
+    const subject = encodeURIComponent(`${proj?.op || '-'} - ${proj?.client || '-'} - Conclusão de Viagem`);
 const body = encodeURIComponent(`Prezados,
 
 Informo que a seguinte viagem foi concluída:
@@ -3563,7 +3563,7 @@ Observações:
 ${notes || 'Nenhuma'}
 
 Atenciosamente.`);
-    window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
+    window.open(`mailto:danilo.queiroz@brunnschweiler.com.br;michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
 }
 
 closeModal('tripCompleteModal');
