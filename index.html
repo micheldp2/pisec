@@ -1141,6 +1141,7 @@ updateTabWarnings();
 renderAll();
 loadFromServer();
 updateBackupButton(); 
+    setTimeout(() => checkPersonalWarnings(), 1800);
 }
 
 function hasPerm(k){if(!currentUser)return false;if(currentUser.isDefault)return true;return currentUser.permissions&&currentUser.permissions.includes(k);}
@@ -5246,6 +5247,220 @@ document.addEventListener('keydown', function(e) {
         }
     }
 });
+// ============================================================
+// MÓDULO: AVISOS PESSOAIS AO ABRIR O SISTEMA
+// ============================================================
+
+function checkPersonalWarnings() {
+    if (!currentUser || isGuest()) return;
+
+    const warnings = [];
+    const today = new Date().toISOString().split('T')[0];
+
+    // Localiza o colaborador vinculado ao usuário logado
+    const myEmployee = data.employees.find(e =>
+        (e.email && e.email.toLowerCase() === currentUser.username.toLowerCase()) ||
+        (currentUser.fullName && e.name &&
+         e.name.toLowerCase() === currentUser.fullName.toLowerCase())
+    );
+
+    // ──────────────────────────────────────────────
+    // 1. CONFLITOS DE CALENDÁRIO
+    // ──────────────────────────────────────────────
+    const conflicts = detectConflicts();
+    conflicts.forEach(c => {
+        if (myEmployee && c.employee === myEmployee.name) {
+            warnings.push({
+                category: 'Calendário',
+                icon: '📅',
+                title: 'Conflito de agenda',
+                description: c.type === 'trip_absence'
+                    ? `Você está em viagem para ${c.trip1.proj} (${c.trip1.client}) de ${c.trip1.start} a ${c.trip1.end}, mas também está com ${c.trip2.proj} (${c.trip2.start} a ${c.trip2.end}).`
+                    : `Sobreposição de viagens: ${c.trip1.proj} (${c.trip1.client}) de ${c.trip1.start} a ${c.trip1.end} conflita com ${c.trip2.proj} (${c.trip2.client}) de ${c.trip2.start} a ${c.trip2.end}.`,
+                severity: 'error',
+                tab: 'calendar'
+            });
+        }
+    });
+
+    if (myEmployee) {
+        // ──────────────────────────────────────────────
+        // 2. VIAGENS SEM DATA DEFINIDA
+        // ──────────────────────────────────────────────
+        const undefinedTrips = data.trips.filter(t =>
+            t.dateUndefined &&
+            t.status !== 'Cancelada' &&
+            (t.employeeIds || []).includes(myEmployee.id)
+        );
+        undefinedTrips.forEach(t => {
+            const proj = data.projects.find(p => p.id === t.projectId);
+            warnings.push({
+                category: 'Viagens',
+                icon: '✈️',
+                title: 'Viagem pendente de agendamento',
+                description: `A viagem para ${proj?.op || '-'} - ${proj?.client || '-'} ainda não possui data definida.`,
+                severity: 'warning',
+                tab: 'trips'
+            });
+        });
+
+        // ──────────────────────────────────────────────
+        // 3. DOCUMENTOS CRÍTICOS VENCIDOS
+        // ──────────────────────────────────────────────
+        const critDocs = data.documents.filter(d =>
+            d.employeeId === myEmployee.id &&
+            d.critical &&
+            !d.expiryIndef &&
+            d.expiry &&
+            d.expiry < today
+        );
+        critDocs.forEach(d => {
+            warnings.push({
+                category: 'Documentos',
+                icon: '📄',
+                title: 'Documento crítico vencido',
+                description: `Seu documento "${d.type}" venceu em ${formatBR(d.expiry)}. Regularize o quanto antes.`,
+                severity: 'error',
+                tab: 'employees'
+            });
+        });
+
+        // ──────────────────────────────────────────────
+        // 4. PENDÊNCIAS / MELHORIAS SOB SUA RESPONSABILIDADE
+        // ──────────────────────────────────────────────
+        const taskWarnings = detectTaskWarnings();
+        taskWarnings.forEach(w => {
+            if ((w.task.responsibles || []).includes(myEmployee.id)) {
+                const reasonsText = w.reasons.map(r => r.text).join(' · ');
+                const label = w.task.type === 'demand' ? 'Demanda' : 'Melhoria';
+                warnings.push({
+                    category: 'Pendências',
+                    icon: w.task.type === 'demand' ? '📋' : '💡',
+                    title: `${label} requer sua atenção`,
+                    description: `${w.task.op || (w.task.description || '').substring(0, 60)}: ${reasonsText}`,
+                    severity: w.reasons.some(r => r.severity === 'error') ? 'error' : 'warning',
+                    tab: 'tasks'
+                });
+            }
+        });
+
+        // ──────────────────────────────────────────────
+        // 5. VIAGENS PRÓXIMAS (próximos 7 dias)
+        // ──────────────────────────────────────────────
+        const next7 = addDays(today, 7);
+        const upcomingTrips = data.trips.filter(t =>
+            !t.dateUndefined &&
+            t.status !== 'Cancelada' &&
+            t.status !== 'Concluída' &&
+            (t.employeeIds || []).includes(myEmployee.id) &&
+            t.start >= today &&
+            t.start <= next7
+        );
+        upcomingTrips.forEach(t => {
+            const proj = data.projects.find(p => p.id === t.projectId);
+            const daysLeft = daysBetween(today, t.start);
+            warnings.push({
+                category: 'Viagens',
+                icon: '🧳',
+                title: `Viagem em ${daysLeft === 0 ? 'hoje' : daysLeft + ' dia(s)'}`,
+                description: `Você tem viagem para ${proj?.op || '-'} - ${proj?.client || '-'} (${proj?.city || ''}) com início em ${formatBR(t.start)}.`,
+                severity: 'info',
+                tab: 'trips'
+            });
+        });
+    }
+
+    // Exibir modal se houver avisos
+    if (warnings.length > 0) {
+        showPersonalWarningsModal(warnings);
+    }
+}
+
+function formatBR(dateStr) {
+    if (!dateStr) return '-';
+    const [y, m, d] = dateStr.split('-');
+    return `${d}/${m}/${y}`;
+}
+
+function showPersonalWarningsModal(warnings) {
+    // Usa o modal genérico (userModal) para exibir os avisos
+    const modal = document.getElementById('userModal');
+    const userName = emailToName(currentUser.username);
+
+    document.getElementById('userModalTitle').textContent =
+        `⚠️ Avisos para ${userName}`;
+
+    const errCount = warnings.filter(w => w.severity === 'error').length;
+    const warnCount = warnings.filter(w => w.severity === 'warning').length;
+    const infoCount = warnings.filter(w => w.severity === 'info').length;
+
+    let html = `
+    <div style="background:#f8f9fa;border-radius:8px;padding:12px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:14px;color:#495057;">
+            <strong>${warnings.length}</strong> aviso(s) encontrado(s):
+        </span>
+        ${errCount ? `<span class="badge badge-no">${errCount} urgente(s)</span>` : ''}
+        ${warnCount ? `<span class="badge badge-warning">${warnCount} atenção</span>` : ''}
+        ${infoCount ? `<span class="badge badge-pending">${infoCount} informativo(s)</span>` : ''}
+    </div>`;
+
+    html += '<div style="max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">';
+
+    // Ordena: erros primeiro, depois warnings, depois info
+    const order = { error: 0, warning: 1, info: 2 };
+    warnings.sort((a, b) => (order[a.severity] ?? 3) - (order[b.severity] ?? 3));
+
+    warnings.forEach((w, idx) => {
+        const borderColor = w.severity === 'error' ? '#dc3545'
+                          : w.severity === 'warning' ? '#f0ad4e' : '#17a2b8';
+        const bgColor = w.severity === 'error' ? '#fff5f5'
+                      : w.severity === 'warning' ? '#fff3cd' : '#e8f4ff';
+
+        html += `
+        <div style="padding:14px;background:${bgColor};border-left:4px solid ${borderColor};
+                    border-radius:6px;cursor:pointer;"
+                     onclick="closeModal('userModal');goToTab('${w.tab}')">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                <span style="font-size:20px;">${w.icon}</span>
+                <strong style="color:#002745;font-size:13px;">${w.title}</strong>
+                <span class="badge" style="background:${borderColor};color:white;font-size:10px;margin-left:auto;">
+                    ${w.category}
+                </span>
+            </div>
+            <div style="font-size:12px;color:#495057;margin-left:28px;line-height:1.5;">
+                ${w.description}
+            </div>
+            <div style="font-size:10px;color:#6c757d;margin-left:28px;margin-top:4px;">
+                Clique para ir à aba ${w.tab === 'calendar' ? 'Calendário'
+                    : w.tab === 'projects' ? 'Projetos'
+                    : w.tab === 'trips' ? 'Viagens'
+                    : w.tab === 'employees' ? 'Colaboradores'
+                    : w.tab === 'tasks' ? 'Pendências' : w.tab}
+            </div>
+        </div>`;
+    });
+
+    html += '</div>';
+
+    document.getElementById('userModalBody').innerHTML = html;
+    document.getElementById('userModalFooter').innerHTML = `
+        <button class="btn btn-light" onclick="closeModal('userModal')">Fechar</button>
+    `;
+
+    // Pequeno delay para garantir que a interface carregou
+    setTimeout(() => modal.classList.add('active'), 600);
+}
+
+// Função auxiliar para navegar até a aba clicada no aviso
+function goToTab(tabName) {
+    document.querySelectorAll('.tab').forEach(t => {
+        t.classList.remove('active');
+        if (t.dataset.tab === tabName) t.classList.add('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    const target = document.getElementById('tab-' + tabName);
+    if (target) target.classList.add('active');
+}
 async function init(){
     loadRememberedLogin();
     let s = localStorage.getItem('pisek_session');
