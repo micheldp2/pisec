@@ -5356,19 +5356,43 @@ function checkPersonalWarnings() {
             t.start >= today &&
             t.start <= next7
         );
-        upcomingTrips.forEach(t => {
-            const proj = data.projects.find(p => p.id === t.projectId);
-            const daysLeft = daysBetween(today, t.start);
-            warnings.push({
-                category: 'Viagens',
-                icon: '🧳',
-                title: `Viagem em ${daysLeft === 0 ? 'hoje' : daysLeft + ' dia(s)'}`,
-                description: `Você tem viagem para ${proj?.op || '-'} - ${proj?.client || '-'} (${proj?.city || ''}) com início em ${formatBR(t.start)}.`,
-                severity: 'info',
-                tab: 'trips'
-            });
-        });
-    }
+            upcomingTrips.forEach(t => {
+      const proj = data.projects.find(p => p.id === t.projectId);
+      const daysLeft = daysBetween(today, t.start);
+      warnings.push({
+        category: 'Viagens',
+        icon: '🧳',
+        title: `Viagem em ${daysLeft === 0 ? 'hoje' : daysLeft + ' dia(s)'}`,
+        description: `Você tem viagem para ${proj?.op || '-'} - ${proj?.client || '-'} (${proj?.city || ''}) com início em ${formatBR(t.start)}.`,
+        severity: 'info',
+        tab: 'trips'
+      });
+    });
+
+    // ──────────────────────────────────────────────
+    // 6. VIAGEM PASSADA NÃO CONCLUÍDA / NÃO CANCELADA
+    // ──────────────────────────────────────────────
+    const overdueTrips = data.trips.filter(t =>
+      !t.dateUndefined &&
+      t.end &&
+      t.end < today &&
+      t.status !== 'Concluída' &&
+      t.status !== 'Cancelada' &&
+      (t.employeeIds || []).includes(myEmployee.id)
+    );
+    overdueTrips.forEach(t => {
+      const proj = data.projects.find(p => p.id === t.projectId);
+      const daysOver = daysBetween(t.end, today);
+      warnings.push({
+        category: 'Viagens',
+        icon: '🚨',
+        title: 'Viagem não concluída/cancelada',
+        description: `A viagem para ${proj?.op || '-'} - ${proj?.client || '-'} terminou em ${formatBR(t.end)} (há ${daysOver} dia(s)) e segue com status "${getTripEffectiveStatus(t)}". Conclua ou cancele esta viagem.`,
+        severity: 'error',
+        tab: 'trips'
+      });
+    });
+  }
 
     // Exibir modal se houver avisos
     if (warnings.length > 0) {
