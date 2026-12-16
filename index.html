@@ -306,11 +306,53 @@ tr:hover { background: #f8f9fa; }
 </div>
 </div>
 <div class="modal-overlay" id="userModal">
-<div class="modal" style="max-width:700px">
-<div class="modal-header"><div class="modal-title" id="userModalTitle">Gerenciar Usuários</div><button class="modal-close" onclick="closeModal('userModal')">×</button></div>
-<div class="modal-body" id="userModalBody"></div>
-<div class="modal-footer" id="userModalFooter"></div>
+<div class="modal" style="max-width:1000px">
+<div class="modal-header"><div class="modal-title" id="userModalTitle">Painel de Controle</div><button class="modal-close" onclick="closeModal('userModal')">×</button></div>
+<div class="modal-body">
+  <div id="controlPanelNav" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid #e9ecef;padding-bottom:12px">
+    <button type="button" class="btn btn-primary btn-sm" id="controlNavUsers" onclick="showControlPanelSection('users')">Usuários</button>
+    <button type="button" class="btn btn-light btn-sm" id="controlNavHolidays" onclick="showControlPanelSection('holidays')">Feriados</button>
+    <button type="button" class="btn btn-light btn-sm" id="controlNavEmails" onclick="showControlPanelSection('emails')">E-mails</button>
+  </div>
+  <section id="controlUsersPanel"><div id="userModalBody"></div></section>
+  <section id="controlHolidaysPanel" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div><h3 class="section-title" style="margin:0">Feriados cadastrados</h3><small style="color:#6c757d">Gerencie os feriados considerados no calendário.</small></div>
+      <button class="btn btn-primary btn-sm" onclick="openNewHoliday()">+ Adicionar feriado</button>
+    </div>
+    <div id="managedHolidayList" class="doc-list"></div>
+  </section>
+  <section id="controlEmailsPanel" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div><h3 class="section-title" style="margin:0">Contatos de notificação</h3><small style="color:#6c757d">Gerencie quem recebe cada comunicação do sistema.</small></div>
+      <button class="btn btn-primary btn-sm" onclick="openNewEmailRecipient()">+ Cadastrar e-mail</button>
+    </div>
+    <div id="emailRecipientPeopleList" class="doc-list"></div>
+  </section>
 </div>
+<div class="modal-footer" id="userModalFooter"><button class="btn btn-light" onclick="closeModal('userModal')">Fechar</button></div>
+</div>
+</div>
+<div class="modal-overlay" id="personalWarningsModal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><div class="modal-title" id="personalWarningsTitle">Avisos pessoais</div><button class="modal-close" onclick="closeModal('personalWarningsModal')">×</button></div>
+    <div class="modal-body" id="personalWarningsBody"></div>
+    <div class="modal-footer" id="personalWarningsFooter"><button class="btn btn-light" onclick="closeModal('personalWarningsModal')">Fechar</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="holidayEditModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><div class="modal-title" id="holidayModalTitle">Adicionar feriado</div><button class="modal-close" onclick="closeModal('holidayEditModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="holidayDateInput">Data</label><input type="date" id="holidayDateInput"></div>
+        <div class="form-group"><label for="holidayTypeInput">Abrangência</label><select id="holidayTypeInput"><option value="national">Nacional</option><option value="state">Estadual (SP)</option><option value="municipal">Municipal (Marília)</option></select></div>
+        <div class="form-group full"><label for="holidayNameInput">Descrição</label><input type="text" id="holidayNameInput" maxlength="100" placeholder="Ex.: Aniversário de Marília"></div>
+      </div>
+      <input type="hidden" id="holidayEditId">
+    </div>
+    <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('holidayEditModal')">Cancelar</button><button class="btn btn-primary" onclick="saveManagedHoliday()">Salvar feriado</button></div>
+  </div>
 </div>
 <div class="modal-overlay" id="userFormModal">
 <div class="modal" style="max-width:600px">
@@ -323,6 +365,22 @@ tr:hover { background: #f8f9fa; }
 </div>
 <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('userFormModal')">Cancelar</button><button class="btn btn-primary" onclick="createUser()">Criar usuário</button></div>
 </div>
+</div>
+<div class="modal-overlay" id="emailRecipientModal" style="z-index:1100">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><div class="modal-title" id="recipientModalTitle">Cadastrar e-mail</div><button class="modal-close" onclick="closeModal('emailRecipientModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="recipientNameInput">Nome</label><input type="text" id="recipientNameInput" maxlength="100" placeholder="Nome da pessoa"></div>
+        <div class="form-group"><label for="recipientEmailInput">E-mail</label><input type="email" id="recipientEmailInput" maxlength="160" placeholder="nome@empresa.com.br"></div>
+      </div>
+      <input type="hidden" id="recipientOriginalEmail">
+      <h3 class="section-title" style="margin:18px 0 6px">Tipos de e-mail recebidos</h3>
+      <p style="font-size:12px;color:#6c757d;margin:0 0 12px">Para cada notificação, selecione uma única opção: Para, Cópia ou Não recebe.</p>
+      <div id="recipientNotificationOptions"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-light" onclick="closeModal('emailRecipientModal')">Cancelar</button><button class="btn btn-primary" onclick="saveEmailRecipient()">Salvar</button></div>
+  </div>
 </div>
 <div class="modal-overlay" id="projectModal">
 <div class="modal">
@@ -718,7 +776,7 @@ Total Geral: R$ <span id="expensesTotalDisplay">0,00</span>
   <button class="header-btn action-import-export" id="btnExportBackup" onclick="exportBackup()" title="Exportar Backup">Backup<span class="tooltip-text">Exportar backup dos dados em JSON</span></button>
 
 <button class="header-btn action-admin" onclick="showServerConfig()" title="Configurar servidor de sincronização">Servidor<span class="tooltip-text">Configurar servidor de sincronização entre PCs</span></button>
-<button class="header-btn action-admin" onclick="openUserManagement()" title="Gerenciar usuários e permissões">Usuários<span class="tooltip-text">Gerenciar usuários e permissões de acesso</span></button>
+<button class="header-btn action-control-panel" onclick="openControlPanel()" title="Gerenciar usuários, feriados e destinatários de e-mail">Painel de Controle<span class="tooltip-text">Usuários, feriados e notificações por e-mail</span></button>
 <div class="user-badge"><span id="userName">-</span><span class="level" id="userLevel">-</span></div>
 <button class="header-btn" onclick="doLogout()" title="Sair do sistema" style="background:#dc3545;color:white;border-color:#dc3545;">Sair<span class="tooltip-text">Sair do sistema</span></button>
 </div>
@@ -1076,6 +1134,7 @@ function firebaseUrl(url,key){return key?`${url}${url.includes('?')?'&':'?'}auth
 let calibSelection = {};
 let sortState = {};
 let data = {projects:[],trips:[],employees:[],documents:[],instruments:[],checkouts:[],users:[],tasks:[]};
+let obsoleteHolidayRemovedFromData=false;
 
 // Funções de Máscara e Validação
 function maskPhone(el){let v=el.value.replace(/\D/g,'');let countryCode='';let localNumber=v;if(v.length>11){countryCode=v.substring(0,v.length-11);localNumber=v.substring(v.length-11);}if(localNumber.length>10){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2,7)}-${localNumber.substring(7)}`;}else if(localNumber.length>6){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2,6)}-${localNumber.substring(6)}`;}else if(localNumber.length>2){localNumber=`(${localNumber.substring(0,2)}) ${localNumber.substring(2)}`;}else if(localNumber.length>0){localNumber=`(${localNumber}`;}el.value=countryCode?`+${countryCode} ${localNumber}`:localNumber;}
@@ -1247,8 +1306,9 @@ return kb.date.localeCompare(ka.date);
 }
 
 function applyPermissions(){
-  const map={'edit-projects':'edit_projects','edit-trips':'edit_trips','edit-employees':'edit_employees','edit-documents':'edit_documents','edit-instruments':'edit_instruments','checkout':'checkout','manage-users':'manage_users','admin':'manage_users','import-export':'import_export'};
+  const map={'edit-projects':'edit_projects','edit-trips':'edit_trips','edit-employees':'edit_employees','edit-documents':'edit_documents','edit-instruments':'edit_instruments','checkout':'checkout','manage-users':'manage_users','admin':'manage_users','import-export':'import_export','manage-config':'manage_server'};
 Object.entries(map).forEach(([cls,perm])=>{document.querySelectorAll('.action-'+cls).forEach(el=>{el.style.display=hasPerm(perm)?'':'none';});});
+document.querySelectorAll('.action-control-panel').forEach(el=>{el.style.display=(hasPerm('manage_users')||hasPerm('manage_server'))?'':'none';});
 const tabMap={calendar:'view_calendar',projects:'view_projects',trips:'view_trips',employees:'view_employees',instruments:'view_instruments',reports:'view_reports',tasks:'view_tasks'};
 document.querySelectorAll('.tab').forEach(tab=>{
 const p=tabMap[tab.dataset.tab];
@@ -1310,10 +1370,34 @@ setSyncStatus('ok','Conectado');notify('Servidor configurado','success');closeMo
 }catch(err){setSyncStatus('error','Erro');notify('Erro: '+err.message,'error');}
 }
 
-function openUserManagement(){if(!requirePermission('manage_users','gerenciar usuários'))return;showUserList();}
-function showUserList(){
+function openControlPanel(section){
+  const canUsers=hasPerm('manage_users');
+  const canConfig=hasPerm('manage_server');
+  if(!canUsers&&!canConfig){notify('Você não possui permissão para acessar o Painel de Controle','warning');return;}
+  document.getElementById('userModal').classList.add('active');
+  const target=section||(canUsers?'users':'holidays');
+  showControlPanelSection(target);
+}
+function showControlPanelSection(section){
+  const permissions={users:['manage_users','gerenciar usuários'],holidays:['manage_server','gerenciar feriados'],emails:['manage_server','gerenciar destinatários de e-mail']};
+  const item=permissions[section];
+  if(!item||!requirePermission(item[0],item[1]))return;
+  ['users','holidays','emails'].forEach(key=>{
+    const panel=document.getElementById('control'+key[0].toUpperCase()+key.slice(1)+'Panel');
+    const nav=document.getElementById('controlNav'+key[0].toUpperCase()+key.slice(1));
+    if(panel)panel.style.display=key===section?'':'none';
+    if(nav){nav.className='btn btn-sm '+(key===section?'btn-primary':'btn-light');nav.style.display=(key==='users'?hasPerm('manage_users'):hasPerm('manage_server'))?'':'none';}
+  });
+  const titles={users:'Usuários',holidays:'Feriados',emails:'Destinatários de e-mail'};
+  document.getElementById('userModalTitle').textContent='Painel de Controle · '+titles[section];
+  if(section==='users')showUserList(false);
+  if(section==='holidays'){renderManagedHolidayList();}
+  if(section==='emails'){renderEmailRecipientList();}
+}
+function openUserManagement(){openControlPanel('users');}
+function showUserList(openModal=true){
 const modal=document.getElementById('userModal');
-document.getElementById('userModalTitle').textContent='Gerenciamento de Usuários';
+document.getElementById('userModalTitle').textContent='Painel de Controle · Usuários';
 const body=document.getElementById('userModalBody');
 const footer=document.getElementById('userModalFooter');
 let html='<div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">';
@@ -1327,7 +1411,7 @@ html+=`<tr><td><strong>${u.username}</strong></td><td>${u.fullName || emailToNam
 html+='</tbody></table></div>';
 body.innerHTML=html;
 footer.innerHTML='<button class="btn btn-light" onclick="closeModal(\'userModal\')">Fechar</button>';
-modal.classList.add('active');
+if(openModal)modal.classList.add('active');
 }
 function editUser(userId) {
     if (!requirePermission('manage_users', 'editar usuário')) return;
@@ -1580,6 +1664,58 @@ setSyncStatus('ok','Conectado');notify('Servidor configurado','success');closeMo
 function normalizeData(d){
 d.projects=d.projects||[];d.trips=d.trips||[];d.employees=d.employees||[];
 d.documents=d.documents||[];d.instruments=d.instruments||[];d.checkouts=d.checkouts||[];d.users=d.users||[];
+d.holidays=Array.isArray(d.holidays)?d.holidays:[];
+// Remove permanentemente o antigo feriado municipal de 03/11 (Fundação de Marília).
+// A limpeza também elimina registros antigos sincronizados na nuvem ou salvos localmente.
+const holidayCountBeforeCleanup=d.holidays.length;
+d.holidays=d.holidays.filter(h=>{
+  const normalizedName=String(h?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const normalizedId=String(h?.id||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return normalizedName!=='fundacao marilia' && !normalizedId.includes('fundacao marilia');
+});
+if(d.holidays.length!==holidayCountBeforeCleanup)obsoleteHolidayRemovedFromData=true;
+d.holidaySeededYears=Array.isArray(d.holidaySeededYears)?d.holidaySeededYears:[];
+d.emailPeople=Array.isArray(d.emailPeople)?d.emailPeople:[];
+d.emailRecipients=d.emailRecipients&&typeof d.emailRecipients==='object'?d.emailRecipients:{};
+['tripComplete','instrumentCheckout','instrumentReturn','calibration'].forEach(k=>{
+  d.emailRecipients[k]=Array.isArray(d.emailRecipients[k])?d.emailRecipients[k]:[];
+});
+// Migra os destinatários que antes estavam fixos no código, somente uma vez.
+if(!d.emailRecipientsInitialized){
+  const defaults={
+    tripComplete:[
+      ['danilo.queiroz@brunnschweiler.com.br','to'],
+      ['michel.paulino@brunnschweiler.com.br','to']
+    ],
+    instrumentCheckout:[
+      ['michel.paulino@brunnschweiler.com.br','to'],
+      ['fernando.santos@brunnschweiler.com.br','to'],
+      ['danilo.queiroz@brunnschweiler.com.br','cc']
+    ],
+    instrumentReturn:[],
+    calibration:[
+      ['fabiano.amorim@brunnschweiler.com.br','to'],
+      ['qualidade.recebimento@brunnschweiler.com.br','to'],
+      ['michel.paulino@brunnschweiler.com.br','cc'],
+      ['danilo.queiroz@brunnschweiler.com.br','cc']
+    ]
+  };
+  Object.keys(defaults).forEach(k=>{
+    if(!d.emailRecipients[k].length){
+      d.emailRecipients[k]=defaults[k].map(([email,type])=>({email,type}));
+    }
+  });
+  d.emailRecipientsInitialized=true;
+}
+// Gera o cadastro de pessoas a partir dos endereços já migrados, sem duplicar.
+const known=new Set(d.emailPeople.map(x=>(x.email||'').toLowerCase()));
+Object.values(d.emailRecipients).flat().forEach(r=>{
+  const email=(r.email||'').toLowerCase();
+  if(email&&!known.has(email)){
+    d.emailPeople.push({email,name:email.split('@')[0]});
+    known.add(email);
+  }
+});
 return d;
 }
 async function loadFromServer(){
@@ -1595,7 +1731,15 @@ clearTimeout(timeoutId);
 if(!resp.ok)throw new Error('HTTP '+resp.status);
 const result=await resp.json();
 const serverData=serverConfig.type==='jsonbin'?(result.record||result):result;
-if(serverData){data=normalizeData(serverData);setSyncStatus('ok','Sincronizado');renderAll();}
+if(serverData){
+  data=normalizeData(serverData);
+  setSyncStatus('ok','Sincronizado');
+  renderAll();
+  if(obsoleteHolidayRemovedFromData){
+    obsoleteHolidayRemovedFromData=false;
+    await saveToServer();
+  }
+}
 else{setSyncStatus('error','Vazio');}
 }catch(err){setSyncStatus('error','Erro');}
 }
@@ -2369,7 +2513,41 @@ if(!html)html='<div class="empty-state"><div class="empty-state-icon">📭</div>
 body.innerHTML=html;
 document.getElementById('dayModal').classList.add('active');
 }
-function getHolidays(year){const h={};const add=(d,m,name,type='national')=>{const key=`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!h[key])h[key]=[];h[key].push({name,type});};add(1,1,'Confraternização Universal');if(year===2025){add(1,3,'Carnaval');add(2,3,'Carnaval');add(3,3,'Carnaval');add(4,3,'Quarta-feira de Cinzas');}if(year===2026){add(16,2,'Carnaval');add(17,2,'Carnaval');add(18,2,'Carnaval');add(19,2,'Quarta-feira de Cinzas');}add(18,4,'Sexta-feira Santa');add(21,4,'Tiradentes');add(1,5,'Dia do Trabalho');add(19,6,'Corpus Christi');add(7,9,'Independência');add(12,10,'N. Sra. Aparecida');add(2,11,'Finados');add(15,11,'Proclamação República');add(20,11,'Consciência Negra');add(25,12,'Natal');add(25,1,'Aniversário SP','state');add(9,7,'Revolução Constitucionalista','state');add(4,4,'Aniversário Marília','municipal');add(3,11,'Fundação Marília','municipal');return h;}
+let holidayMigrationSaveScheduled=false;
+function seedHolidayYear(year){
+    year=Number(year);
+    if(!Number.isInteger(year)||data.holidaySeededYears.includes(year))return;
+    const add=(day,month,name,type='national')=>{
+        const date=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        if(!data.holidays.some(h=>h.date===date&&h.name===name)){
+            data.holidays.push({id:`legacy_${year}_${month}_${day}_${name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]/g,'')}`,date,name,type});
+        }
+    };
+    add(1,1,'Confraternização Universal');
+    if(year===2025){add(1,3,'Carnaval');add(2,3,'Carnaval');add(3,3,'Carnaval');add(4,3,'Quarta-feira de Cinzas');}
+    if(year===2026){add(16,2,'Carnaval');add(17,2,'Carnaval');add(18,2,'Carnaval');add(19,2,'Quarta-feira de Cinzas');}
+    add(18,4,'Sexta-feira Santa');add(21,4,'Tiradentes');add(1,5,'Dia do Trabalho');
+    add(19,6,'Corpus Christi');add(7,9,'Independência');add(12,10,'N. Sra. Aparecida');
+    add(2,11,'Finados');add(15,11,'Proclamação República');add(20,11,'Consciência Negra');add(25,12,'Natal');
+    add(25,1,'Aniversário SP','state');add(9,7,'Revolução Constitucionalista','state');
+    add(4,4,'Aniversário Marília','municipal');
+    data.holidaySeededYears.push(year);
+    // Agrupa a persistência quando a visualização contém vários meses/anos.
+    if(!holidayMigrationSaveScheduled){
+        holidayMigrationSaveScheduled=true;
+        Promise.resolve().then(()=>{holidayMigrationSaveScheduled=false;saveToServer();});
+    }
+}
+function getHolidays(year){
+    seedHolidayYear(year);
+    const h={};
+    (data.holidays||[]).filter(item=>item.date&&item.date.startsWith(String(year))).forEach(item=>{
+        if(!h[item.date])h[item.date]=[];
+        h[item.date].push({name:item.name,type:item.type||'national'});
+    });
+    return h;
+}
+
 function renderProjectStages(containerId,values){
 const filterClient=document.getElementById('filterProjectClient')?.value||'';
 const filterStatus=document.getElementById('filterProjectStatus')?.value||'';
@@ -3564,7 +3742,7 @@ Observações:
 ${notes || 'Nenhuma'}
 
 Atenciosamente.`);
-    window.open(`mailto:danilo.queiroz@brunnschweiler.com.br;michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`, '_blank');
+    openConfiguredEmail('tripComplete', subject, body);
 }
 
 closeModal('tripCompleteModal');
@@ -4054,8 +4232,6 @@ body.innerHTML=html;
 document.getElementById('userModalFooter').innerHTML=`<button class="btn btn-light" onclick="closeModal('userModal')">Cancelar</button><button class="btn btn-primary" onclick="sendCalibRequest()">Enviar Solicitação</button>`;
 modal.classList.add('active');
 }
-const CALIB_EMAIL_TO = 'fabiano.amorim@brunnschweiler.com.br; qualidade.recebimento@brunnschweiler.com.br';
-const CALIB_EMAIL_CC = 'michel.paulino@brunnschweiler.com.br; danilo.queiroz@brunnschweiler.com.br';
 
 
 
@@ -4087,8 +4263,7 @@ Favor agendar a calibração dos seguintes instrumentos:
 ${instList}
 
 Atenciosamente,`);
-    const cc=encodeURIComponent(CALIB_EMAIL_CC.join(','));
-    window.open(`mailto:${CALIB_EMAIL_TO}?cc=${encodeURIComponent(CALIB_EMAIL_CC)}&subject=${subject}&body=${body}`,'_blank');
+    openConfiguredEmail('calibration', subject, body);
     
     // 3. Salva a alteração de status no banco de dados
     await saveToServer();
@@ -4229,11 +4404,8 @@ ${toBoldUnicode('Projeto:')}: ${project}
 ${toBoldUnicode('Data:')}: ${checkoutDate}
 
 Atenciosamente,`);
-window.open(`mailto:michel.paulino@brunnschweiler.com.br?subject=${subject}&body=${body}`,'_blank');
-const tripEmailTo = 'michel.paulino@brunnschweiler.com.br; fernando.santos@brunnschweiler.com.br';
-const tripEmailCc = 'danilo.queiroz@brunnschweiler.com.br';
-window.open(`mailto:${tripEmailTo}?cc=${encodeURIComponent(tripEmailCc)}&subject=${subject}&body=${body}`, '_blank');
-notify('Retirada registrada e e-mail aberto');
+openConfiguredEmail('instrumentCheckout', subject, body);
+notify('Retirada registrada');
 }
 function openReturnModal(id){if(!requirePermission('checkout','devolver instrumentos'))return;returnCheckoutId=id;document.getElementById('returnDate').value=new Date().toISOString().split('T')[0];document.getElementById('returnNotes').value='';document.getElementById('returnModal').classList.add('active');}
 async function confirmReturn(){
@@ -4251,7 +4423,20 @@ data.instruments[iIdx].location = 'Brunnschweiler';
 data.instruments[iIdx].status = 'available';
 }
 });
-await saveToServer();closeModal('returnModal');renderAll();notify('Devolvida');
+const checkout=data.checkouts[idx];
+const employee=data.employees.find(e=>e.id===checkout.employeeId);
+const instrumentList=(checkout.instrumentIds||[]).map(instId=>{
+    const inst=data.instruments.find(i=>i.id===instId);
+    const qty=checkout.instrumentQtys?.[instId]||1;
+    return `- ${inst?.instId||''}: ${inst?.description||''} (Qtd: ${qty})`;
+}).join('\n');
+const returnSubject=encodeURIComponent(`${checkout.project||'Instrumentos'} - Devolução de Instrumentos ${checkout.returnDate}`);
+const returnBody=encodeURIComponent(`Prezados,\n\nInformo a devolução dos instrumentos:\n${instrumentList}\n\nColaborador: ${employee?.name||'-'}\nProjeto: ${checkout.project||'-'}\nData da retirada: ${checkout.checkoutDate||'-'}\nData da devolução: ${checkout.returnDate||'-'}\nObservações: ${checkout.returnNotes||'Nenhuma'}\n\nAtenciosamente.`);
+await saveToServer();
+closeModal('returnModal');
+renderAll();
+openConfiguredEmail('instrumentReturn', returnSubject, returnBody);
+notify('Devolução registrada');
 }
 async function deleteCheckout(id){if(!requirePermission('checkout','excluir retiradas'))return;if(!confirm('Excluir?'))return;data.checkouts=data.checkouts.filter(c=>c.id!==id);await saveToServer();renderAll();notify('Excluída');}
 function getReportPeriod(){const p=document.getElementById('reportPeriod').value;const fromEl=document.getElementById('reportFrom');const toEl=document.getElementById('reportTo');if(p==='custom'){fromEl.style.display='inline-block';toEl.style.display='inline-block';return{from:fromEl.value,to:toEl.value};}fromEl.style.display='none';toEl.style.display='none';const today=new Date();const y=today.getFullYear();const m=today.getMonth();if(p==='month')return{from:`${y}-${String(m+1).padStart(2,'0')}-01`,to:`${y}-${String(m+1).padStart(2,'0')}-${String(new Date(y,m+1,0).getDate()).padStart(2,'0')}`};if(p==='quarter'){const qM=Math.floor(m/3)*3;const qE=new Date(y,qM+3,0);return{from:`${y}-${String(qM+1).padStart(2,'0')}-01`,to:`${y}-${String(qM+3).padStart(2,'0')}-${String(qE.getDate()).padStart(2,'0')}`};}if(p==='year')return{from:`${y}-01-01`,to:`${y}-12-31`};return{from:'2020-01-01',to:'2099-12-31'};}
@@ -5206,6 +5391,7 @@ p { text-align: justify; margin-bottom: 15px; }
 </div>
 </div>
 <script>window.onload = function() { setTimeout(() => window.print(), 500); }<\/script>
+
 </body>
 </html>
 `;
@@ -5407,11 +5593,11 @@ function formatBR(dateStr) {
 }
 
 function showPersonalWarningsModal(warnings) {
-    // Usa o modal genérico (userModal) para exibir os avisos
-    const modal = document.getElementById('userModal');
+    // Modal independente para não interferir no Painel de Controle
+    const modal = document.getElementById('personalWarningsModal');
     const userName = emailToName(currentUser.username);
 
-    document.getElementById('userModalTitle').textContent =
+    document.getElementById('personalWarningsTitle').textContent =
         `⚠️ Avisos para ${userName}`;
 
     const errCount = warnings.filter(w => w.severity === 'error').length;
@@ -5443,7 +5629,7 @@ function showPersonalWarningsModal(warnings) {
         html += `
         <div style="padding:14px;background:${bgColor};border-left:4px solid ${borderColor};
                     border-radius:6px;cursor:pointer;"
-                     onclick="closeModal('userModal');goToTab('${w.tab}')">
+                     onclick="closeModal('personalWarningsModal');goToTab('${w.tab}')">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                 <span style="font-size:20px;">${w.icon}</span>
                 <strong style="color:#002745;font-size:13px;">${w.title}</strong>
@@ -5466,9 +5652,9 @@ function showPersonalWarningsModal(warnings) {
 
     html += '</div>';
 
-    document.getElementById('userModalBody').innerHTML = html;
-    document.getElementById('userModalFooter').innerHTML = `
-        <button class="btn btn-light" onclick="closeModal('userModal')">Fechar</button>
+    document.getElementById('personalWarningsBody').innerHTML = html;
+    document.getElementById('personalWarningsFooter').innerHTML = `
+        <button class="btn btn-light" onclick="closeModal('personalWarningsModal')">Fechar</button>
     `;
 
     // Pequeno delay para garantir que a interface carregou
@@ -6322,6 +6508,180 @@ async function completeTaskFromTable(taskId) {
     notify('Pendência concluída!', 'success');
 }
 init();
+
+// ===================== CONFIGURAÇÕES: FERIADOS E E-MAILS =====================
+const EMAIL_NOTIFICATION_TYPES={
+  tripComplete:'Conclusão de viagem',
+  instrumentCheckout:'Retirada de instrumentos',
+  instrumentReturn:'Devolução de instrumentos',
+  calibration:'Solicitação de calibração'
+};
+function configEscapeHtml(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function openHolidayManager(){openControlPanel('holidays');}
+function resetHolidayForm(){
+  document.getElementById('holidayEditId').value='';
+  document.getElementById('holidayDateInput').value='';
+  document.getElementById('holidayNameInput').value='';
+  document.getElementById('holidayTypeInput').value='national';
+}
+function openNewHoliday(){
+  if(!requirePermission('manage_server','cadastrar feriado'))return;
+  resetHolidayForm();
+  document.getElementById('holidayModalTitle').textContent='Adicionar feriado';
+  document.getElementById('holidayEditModal').classList.add('active');
+  document.getElementById('holidayDateInput').focus();
+}
+function renderManagedHolidayList(){
+  const el=document.getElementById('managedHolidayList');
+  const rows=(data.holidays||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(!rows.length){el.innerHTML='<div class="empty-state">Nenhum feriado cadastrado</div>';return;}
+  const labels={national:'Nacional',state:'Estadual (SP)',municipal:'Municipal (Marília)'};
+  el.innerHTML=rows.map(h=>`<div class="doc-item"><div><strong>${configEscapeHtml(h.name)}</strong><br><small>${configEscapeHtml((h.date||'').split('-').reverse().join('/'))} · ${labels[h.type]||'Nacional'}</small></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn btn-info btn-sm" onclick="editManagedHoliday('${configEscapeHtml(h.id)}')">Editar</button><button class="btn btn-danger btn-sm" onclick="deleteManagedHoliday('${configEscapeHtml(h.id)}')">Excluir</button></div></div>`).join('');
+}
+async function saveManagedHoliday(){
+  if(!requirePermission('manage_server','salvar feriado'))return;
+  const id=document.getElementById('holidayEditId').value;
+  const date=document.getElementById('holidayDateInput').value;
+  const name=document.getElementById('holidayNameInput').value.trim();
+  const type=document.getElementById('holidayTypeInput').value;
+  if(!date||!name){notify('Informe a data e a descrição do feriado','warning');return;}
+  if((data.holidays||[]).some(h=>h.date===date&&h.id!==id&&h.name.toLowerCase()===name.toLowerCase())){notify('Este feriado já está cadastrado nesta data','warning');return;}
+  if(id){const item=data.holidays.find(h=>h.id===id);if(!item)return;Object.assign(item,{date,name,type});}
+  else data.holidays.push({id:'holiday_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),date,name,type});
+  await saveToServer();closeModal('holidayEditModal');resetHolidayForm();renderManagedHolidayList();renderCalendar();notify('Feriado salvo com sucesso','success');
+}
+function editManagedHoliday(id){
+  const h=data.holidays.find(x=>x.id===id);if(!h)return;
+  document.getElementById('holidayEditId').value=h.id;
+  document.getElementById('holidayDateInput').value=h.date||'';
+  document.getElementById('holidayNameInput').value=h.name||'';
+  document.getElementById('holidayTypeInput').value=h.type||'national';
+  document.getElementById('holidayModalTitle').textContent='Editar feriado';
+  document.getElementById('holidayEditModal').classList.add('active');
+  document.getElementById('holidayNameInput').focus();
+}
+async function deleteManagedHoliday(id){
+  if(!requirePermission('manage_server','excluir feriado'))return;
+  const h=data.holidays.find(x=>x.id===id);if(!h)return;
+  if(!confirm(`Excluir o feriado "${h.name}"?`))return;
+  data.holidays=data.holidays.filter(x=>x.id!==id);
+  await saveToServer();renderManagedHolidayList();renderCalendar();notify('Feriado excluído','success');
+}
+function openEmailRecipientsManager(){openControlPanel('emails');}
+function resetRecipientForm(){
+  const original=document.getElementById('recipientOriginalEmail');
+  const name=document.getElementById('recipientNameInput');
+  const email=document.getElementById('recipientEmailInput');
+  if(original)original.value='';
+  if(name)name.value='';
+  if(email)email.value='';
+  renderRecipientNotificationOptions({});
+}
+function openNewEmailRecipient(){
+  if(!requirePermission('manage_server','cadastrar destinatário'))return;
+  resetRecipientForm();
+  document.getElementById('recipientModalTitle').textContent='Cadastrar e-mail';
+  document.getElementById('emailRecipientModal').classList.add('active');
+  document.getElementById('recipientNameInput').focus();
+}
+function renderRecipientNotificationOptions(selected={}){
+  const el=document.getElementById('recipientNotificationOptions');
+  el.innerHTML=Object.entries(EMAIL_NOTIFICATION_TYPES).map(([key,label])=>{
+    const value=selected[key]||'';
+    const choice=(v)=>value===v?'checked':'';
+    return `<div style="display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:12px 10px;border:1px solid #e9ecef;border-radius:8px;margin-bottom:8px">
+      <strong style="font-size:13px">${configEscapeHtml(label)}</strong>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="recipientType_${key}_to" ${choice('to')} onchange="setRecipientType('${key}','to')" style="width:auto"> Para</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="recipientType_${key}_cc" ${choice('cc')} onchange="setRecipientType('${key}','cc')" style="width:auto"> Cópia</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="recipientType_${key}_none" ${choice('')?'checked':''} onchange="setRecipientType('${key}','')" style="width:auto"> Não</label>
+    </div>`;
+  }).join('');
+}
+function setRecipientType(key,value){
+  ['to','cc','none'].forEach(option=>{
+    const input=document.getElementById(`recipientType_${key}_${option}`);
+    if(input)input.checked=(option==='none'?value==='':value===option);
+  });
+}
+function getRecipientTypes(email){
+  const result={};
+  Object.keys(EMAIL_NOTIFICATION_TYPES).forEach(key=>{
+    const found=(data.emailRecipients[key]||[]).find(r=>(r.email||'').toLowerCase()===email.toLowerCase());
+    result[key]=found?.type||'';
+  });
+  return result;
+}
+function editEmailRecipient(email){
+  if(!requirePermission('manage_server','editar destinatário'))return;
+  const person=(data.emailPeople||[]).find(p=>p.email.toLowerCase()===email.toLowerCase());if(!person)return;
+  document.getElementById('recipientOriginalEmail').value=person.email;
+  document.getElementById('recipientNameInput').value=person.name||'';
+  document.getElementById('recipientEmailInput').value=person.email;
+  document.getElementById('recipientModalTitle').textContent='Editar destinatário';
+  renderRecipientNotificationOptions(getRecipientTypes(person.email));
+  document.getElementById('emailRecipientModal').classList.add('active');
+}
+async function saveEmailRecipient(){
+  if(!requirePermission('manage_server','salvar destinatário'))return;
+  const oldEmail=document.getElementById('recipientOriginalEmail').value.trim().toLowerCase();
+  const name=document.getElementById('recipientNameInput').value.trim();
+  const email=document.getElementById('recipientEmailInput').value.trim().toLowerCase();
+  if(!name||!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Informe um nome e um endereço de e-mail válido','warning');return;}
+  if((data.emailPeople||[]).some(p=>p.email.toLowerCase()===email&&p.email.toLowerCase()!==oldEmail)){notify('Este endereço já está cadastrado','warning');return;}
+  const selected={};
+  Object.keys(EMAIL_NOTIFICATION_TYPES).forEach(key=>{
+    selected[key]=document.getElementById(`recipientType_${key}_to`)?.checked?'to':document.getElementById(`recipientType_${key}_cc`)?.checked?'cc':'';
+  });
+  data.emailPeople=data.emailPeople||[];
+  if(oldEmail&&oldEmail!==email){
+    Object.keys(EMAIL_NOTIFICATION_TYPES).forEach(key=>data.emailRecipients[key]=(data.emailRecipients[key]||[]).filter(r=>r.email.toLowerCase()!==oldEmail));
+    data.emailPeople=data.emailPeople.filter(p=>p.email.toLowerCase()!==oldEmail);
+  }
+  data.emailPeople=data.emailPeople.filter(p=>p.email.toLowerCase()!==email);
+  data.emailPeople.push({name,email});
+  Object.keys(EMAIL_NOTIFICATION_TYPES).forEach(key=>{
+    data.emailRecipients[key]=(data.emailRecipients[key]||[]).filter(r=>r.email.toLowerCase()!==email);
+    if(selected[key])data.emailRecipients[key].push({email,type:selected[key]});
+  });
+  data.emailRecipientsInitialized=true;
+  await saveToServer();closeModal('emailRecipientModal');renderEmailRecipientList();notify('Destinatário salvo com sucesso','success');
+}
+function renderEmailRecipientList(){
+  const el=document.getElementById('emailRecipientPeopleList');
+  const people=(data.emailPeople||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt-BR'));
+  if(!people.length){el.innerHTML='<div class="empty-state">Nenhum e-mail cadastrado. Clique em “Cadastrar e-mail” para adicionar o primeiro contato.</div>';return;}
+  el.innerHTML=people.map(p=>{
+    const details=Object.keys(EMAIL_NOTIFICATION_TYPES).filter(k=>(data.emailRecipients[k]||[]).some(r=>r.email.toLowerCase()===p.email.toLowerCase())).map(k=>{
+      const r=data.emailRecipients[k].find(x=>x.email.toLowerCase()===p.email.toLowerCase());
+      return `${EMAIL_NOTIFICATION_TYPES[k]} · ${r.type==='cc'?'Cópia':'Para'}`;
+    });
+    return `<div class="doc-item" style="align-items:center"><div style="min-width:0;flex:1"><strong>${configEscapeHtml(p.name)}</strong><br><small>${configEscapeHtml(p.email)}</small><br><small style="color:#6c757d">${configEscapeHtml(details.join(' | ')||'Não recebe notificações')}</small></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn btn-info btn-sm" onclick="editEmailRecipient('${configEscapeHtml(p.email)}')">Editar</button><button class="btn btn-danger btn-sm" onclick="deleteEmailRecipient('${configEscapeHtml(p.email)}')">Excluir</button></div></div>`;
+  }).join('');
+}
+async function deleteEmailRecipient(email){
+  if(!requirePermission('manage_server','excluir destinatário'))return;
+  if(!confirm(`Excluir ${email} de todas as notificações?`))return;
+  data.emailPeople=(data.emailPeople||[]).filter(p=>p.email.toLowerCase()!==email.toLowerCase());
+  Object.keys(EMAIL_NOTIFICATION_TYPES).forEach(key=>data.emailRecipients[key]=(data.emailRecipients[key]||[]).filter(r=>r.email.toLowerCase()!==email.toLowerCase()));
+  await saveToServer();renderEmailRecipientList();notify('Destinatário excluído','success');
+}
+function openConfiguredEmail(eventType,subject,body){
+  const recipients=data.emailRecipients?.[eventType]||[];
+  const to=[...new Set(recipients.filter(r=>r.type==='to').map(r=>r.email).filter(Boolean))];
+  const cc=[...new Set(recipients.filter(r=>r.type==='cc').map(r=>r.email).filter(Boolean))];
+  if(!to.length&&!cc.length){notify(`Nenhum destinatário configurado para: ${EMAIL_NOTIFICATION_TYPES[eventType]||eventType}`,'warning');return false;}
+  const params=[];
+  if(cc.length)params.push('cc='+encodeURIComponent(cc.join(',')));
+  params.push('subject='+subject);
+  params.push('body='+body);
+  const mailto=`mailto:${to.join(',')}?${params.join('&')}`;
+  window.open(mailto,'_blank');
+  return true;
+}
+// =================== FIM DAS CONFIGURAÇÕES ADMINISTRATIVAS ===================
+
 </script>
 </body>
 </html>
